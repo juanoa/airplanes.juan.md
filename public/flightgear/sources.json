@@ -1,0 +1,33 @@
+{
+  "revision": "9f50a03d5a1ccef394feb378b3ac132d9bddefac",
+  "files": {
+    "A319.ac": "AI/Aircraft/A319/Models/A319.ac",
+    "A319-Iberia.png": "AI/Aircraft/A319/Textures/Iberia/A319-tex.png",
+    "A319-Volotea.png": "AI/Aircraft/A319/Textures/Volotea/A319-tex.png",
+    "A320.ac": "AI/Aircraft/A320/Models/A320.ac",
+    "A320-Iberia.png": "AI/Aircraft/A320/Textures/Iberia/A320-tex.png",
+    "A320-Vueling.png": "AI/Aircraft/A320/Textures/Vueling/A320-tex.png",
+    "A320-TAP.png": "AI/Aircraft/A320/Textures/TAP/A320-tex.png",
+    "A320-Default.png": "AI/Aircraft/A320/Textures/Default/A320-tex.png",
+    "A321.ac": "AI/Aircraft/A321/Models/A321.ac",
+    "A321-Iberia.png": "AI/Aircraft/A321/Textures/Iberia/A321-tex.png",
+    "A321-Vueling.png": "AI/Aircraft/A321/Textures/Vueling/A321-tex.png",
+    "A321-Wizz.png": "AI/Aircraft/A321/Textures/Wizz/A321-tex.png",
+    "A321-TAP.png": "AI/Aircraft/A321/Textures/TAP/A321-tex.png",
+    "738.ac": "AI/Aircraft/738/Models/737-800.ac",
+    "738-Ryanair.png": "AI/Aircraft/738/Textures/Ryanair/738-tex.png",
+    "738-AirEuropa.png": "AI/Aircraft/738/Textures/AirEuropa/738-tex.png",
+    "738-Default.png": "AI/Aircraft/738/Textures/Default/738-tex.png",
+    "339.ac": "AI/Aircraft/339/Models/339.ac",
+    "339-TAP.png": "AI/Aircraft/339/Textures/TAP/339-tex.png",
+    "A350.ac": "AI/Aircraft/A350/Models/359.ac",
+    "A350-Default.png": "AI/Aircraft/A350/Textures/Default/359-tex.png",
+    "787.ac": "AI/Aircraft/787/Models/789.ac",
+    "787-Default.png": "AI/Aircraft/787/Textures/Default/789-tex.png",
+    "CR9.ac": "AI/Aircraft/CR9/Models/CR9.ac",
+    "CR9-IberiaRegional.png": "AI/Aircraft/CR9/Textures/IberiaRegional/CR9-tex.png",
+    "ERJ145.ac": "AI/Aircraft/ERJ145/Models/ERJ-145.ac",
+    "ERJ145-Default.png": "AI/Aircraft/ERJ145/Textures/Default/145-map.png"
+  },
+  "repository": "https://gitlab.com/flightgear/fgdata"
+}

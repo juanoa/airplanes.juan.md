@@ -377,3 +377,13 @@ aside {
     max-height: 58dvh;
   }
 }
+.mark {
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+  grid-row: span 2;
+}
+.adapted {
+  display: block;
+  margin: -10px 0 12px;
+}

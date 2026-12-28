@@ -17,9 +17,9 @@ import {
   X,
   ArrowRight,
 } from "lucide";
-import { aircraft } from "./aircraft";
+import { aircraft, assetInfo } from "./aircraft";
 import { apron } from "./apron";
-import { buildFleet, layout, airline, count, liveries } from "./fleet";
+import { buildFleet, layout, airline, count } from "./fleet";
 import rawFlights from "./flights.json";
 
 const $ = (s) => document.querySelector(s);
@@ -67,7 +67,7 @@ apron(scene, stands, renderer);
 const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 2400);
 const controls = new MapControls(camera, canvas);
 controls.minPolarAngle = 0.12;
-controls.maxPolarAngle = 1.13;
+controls.maxPolarAngle = 1.38;
 controls.enableDamping = true;
 controls.dampingFactor = 0.15;
 controls.minZoom = 1;
@@ -181,17 +181,12 @@ function showList(query = "") {
   input.oninput();
 }
 function badge(g) {
-  const [name, base, accent] = liveries[g.airline] || [
-    g.airline,
-    "#444",
-    "#888",
-  ];
-  return `<em style="background:linear-gradient(145deg,${base} 56%,${accent} 57%)"></em>${name}`;
+  return `<img class="mark" alt="" src="/marks/${g.airline}.png">${airline(g)}`;
 }
 function openGroup(g, locate = false) {
   if (locate) focusGroup(g);
   panel(
-    `<h2>${g.aircraft}</h2><div class="summary">${badge(g)} · ${count(g.rows.length)}</div><div id="rows"></div><button class="back">Ver todos los aviones</button>`,
+    `<h2>${g.aircraft}</h2><div class="summary">${badge(g)} · ${count(g.rows.length)}</div>${assetInfo(g).adapted ? '<small class="adapted">Representación adaptada</small>' : ""}<div id="rows"></div><button class="back">Ver todos los aviones</button>`,
   );
   renderRows(g.rows, g);
   $(".back").onclick = showFleet;
@@ -212,7 +207,7 @@ $("#fleet").onclick = showFleet;
 $("#list").onclick = () => showList();
 $("#help").onclick = () =>
   panel(
-    `<h2>Explorar el hangar</h2><p>Arrastra para desplazarte. Gira con el botón derecho o con dos dedos. Usa la rueda o pellizca para acercarte.</p><p>Pulsa un avión o su etiqueta para ver todos los vuelos de ese modelo y aerolínea. En Mis vuelos puedes buscar el resto del historial.</p><small>Modelos A320, B737, A350 y B787 de <a href="https://github.com/amvlab/aircraft-models">amvlab</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Pintura y tren de aterrizaje adaptados. Representaciones aproximadas.</small>`,
+    `<h2>Explorar el hangar</h2><p>Arrastra para desplazarte. Gira con el botón derecho o con dos dedos. Usa la rueda o pellizca para acercarte.</p><p>Pulsa un avión o su etiqueta para ver todos los vuelos de ese modelo y aerolínea. En Mis vuelos puedes buscar el resto del historial.</p><small>Modelos y texturas de <a href="https://gitlab.com/flightgear/fgdata/-/tree/next/AI/Aircraft">FlightGear</a> · <a href="/flightgear/LICENSE.md">GPL v2</a>. Logotipos de <a href="https://github.com/Jxck-S/airline-logos">Airline Logos</a>. Algunas variantes y pinturas son adaptaciones.</small>`,
   );
 $("#close").onclick = () => (aside.hidden = true);
 onkeydown = (e) => {
@@ -236,16 +231,19 @@ function view(x, z, azimuth, elevation, width) {
 function focusGroup(g) {
   const [x, z, scale] = stands[fleet.indexOf(g)];
   const width =
-    Math.max(70, (innerWidth / innerHeight) * 59, innerWidth > 800 ? 107 : 70) *
-    scale;
-  const offset = innerWidth > 800 ? (width * 180) / innerWidth : 0;
+    Math.max(
+      55,
+      (innerWidth / innerHeight) * 38,
+      innerWidth > 650 ? (49 * innerWidth) / (innerWidth - 370) : 55,
+    ) * scale;
+  const offset = innerWidth > 650 ? (width * 180) / innerWidth : 0;
   const shift =
     innerWidth <= 650 ? ((width * innerHeight) / innerWidth) * 0.22 : 0;
   view(
-    x + offset * 0.9 + shift * 0.44,
-    z - offset * 0.44 + shift * 0.9,
-    0.45,
-    0.76,
+    x + offset * 0.44 + shift * 0.9,
+    z - offset * 0.9 + shift * 0.44,
+    1.12,
+    1.24,
     width,
   );
 }
@@ -266,7 +264,7 @@ function resize() {
     top: w / 2 / a,
     bottom: -w / 2 / a,
   });
-  controls.maxZoom = w / Math.max(36, 31 * a);
+  controls.maxZoom = w / Math.max(24, 19 * a);
   reset();
 }
 window.onresize = resize;
@@ -319,7 +317,7 @@ canvas.onclick = (e) => {
   if (!start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5)
     return;
   const f = pick(e);
-  if (f) openGroup(f, e.clientX > innerWidth - 360 || innerWidth <= 650);
+  if (f) openGroup(f, true);
   else aside.hidden = true;
 };
 icon();
@@ -335,12 +333,7 @@ Promise.all(fleet.map(aircraft)).then((models) => {
     el.className = "label";
     el.innerHTML = `<div>${badge(f)}<small>${f.aircraft}</small></div><span>${f.rows.length}</span>`;
     el.title = count(f.rows.length);
-    el.onclick = () =>
-      openGroup(
-        f,
-        innerWidth <= 650 ||
-          el.getBoundingClientRect().right > innerWidth - 360,
-      );
+    el.onclick = () => openGroup(f, true);
     $("#markers").append(el);
     markers.push(el);
   });
@@ -371,6 +364,7 @@ function render() {
       y = ((1 - p.y) * innerHeight) / 2;
     el.hidden =
       pixels * stands[i][2] < 3.9 ||
+      pixels * stands[i][2] > 11 ||
       x < 70 ||
       x > innerWidth - 70 ||
       y < 103 ||

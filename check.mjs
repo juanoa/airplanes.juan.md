@@ -33,7 +33,7 @@ try {
   page.on("pageerror", (err) => errors.push(err.message));
   await page.goto(process.env.APP_URL || "http://localhost:5173");
   page.on("console", (m) => {
-    if (m.type() === "error") console.log(m.text().slice(-800));
+    if (m.type() === "error") errors.push(m.text().slice(-800));
   });
   await page.waitForSelector(".label", { state: "attached", timeout: 8000 });
   await page.screenshot({ path: "/tmp/hangar.jpg" });
@@ -43,6 +43,8 @@ try {
   await page.waitForTimeout(500);
   await page.screenshot({ path: "/tmp/fleet.jpg" });
   await page.mouse.click(344, 359);
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: "/tmp/close.jpg" });
   assert.equal(await page.locator("h2").textContent(), "Boeing 737-800");
   assert.equal(await page.locator(".row").count(), 17);
   await page.click("#close");
@@ -58,6 +60,18 @@ try {
   await page.fill("input", "DUB");
   assert.equal(await page.locator(".row").count(), 2);
   await page.click("#close");
+  if (process.env.GALLERY)
+    for (const i of fleet.keys()) {
+      await page.click("#fleet");
+      await page.locator(".group").nth(i).click();
+      assert.equal(await page.locator("h2").textContent(), fleet[i].aircraft);
+      assert.equal(await page.locator(".row").count(), fleet[i].rows.length);
+      await page.waitForTimeout(170);
+      await page.screenshot({
+        path: "/tmp/jet" + i + ".jpg",
+        clip: { x: 0, y: 78, width: 820, height: 465 },
+      });
+    }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(500);
   await page.screenshot({ path: "/tmp/mobile.jpg" });

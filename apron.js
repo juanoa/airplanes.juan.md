@@ -88,6 +88,25 @@ export function apron(scene, stands, renderer) {
     c.fillText(String(i + 1).padStart(2, "0"), 0, 22.35);
     c.restore();
   }
+  // Soft occlusion beneath the belly and the main landing gear.
+  for (const [x, z, size] of stands) {
+    for (const [dx, dz, w, h, opacity] of [
+      [0, 0, 6, 20, 0.24],
+      [0, -1, 12, 5, 0.16],
+      [-3, 0, 1.8, 1.4, 0.38],
+      [3, 0, 1.8, 1.4, 0.38],
+    ]) {
+      c.save();
+      c.translate(x + dx * size, z + dz * size);
+      c.scale(w * size, h * size);
+      const gradient = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      gradient.addColorStop(0, `rgba(18,23,36,${opacity})`);
+      gradient.addColorStop(1, "rgba(18,23,36,0)");
+      c.fillStyle = gradient;
+      c.fillRect(-1, -1, 2, 2);
+      c.restore();
+    }
+  }
   const data = c.getImageData(0, 0, 4096, 4096);
   for (let i = 0; i < data.data.length; i += 4) {
     let n = (rand() + rand() - 1) * 21;

@@ -1,301 +1,229 @@
 import * as T from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { liveries, wide } from "./fleet";
-const assets = new Map();
-export async function aircraft({ airline, aircraft: model }) {
-  const [name, base, accent] = liveries[airline] || [
-    airline,
-    "#456187",
-    "#ffcc00",
-  ];
-  if (/RJ145|CRJ/.test(model)) return regional(model, base, accent);
-  const iberia = airline === "IBE";
-  const type = model.includes("737")
-    ? "B737"
-    : model.includes("787")
-      ? "B787"
-      : wide(model)
-        ? "A350"
-        : "A320";
-  if (!assets.has(type))
-    assets.set(type, new GLTFLoader().loadAsync("/" + type + ".glb"));
-  const group = new T.Group();
-  const { scene } = await assets.get(type);
-  const mesh = scene.children[0].clone();
-  mesh.material = mesh.material.clone();
-  const geo = (mesh.geometry = mesh.geometry.clone());
-  geo.applyMatrix4(mesh.matrix);
-  mesh.rotation.set(0, 0, 0);
-  mesh.scale.setScalar(1);
-  mesh.position.setScalar(0);
-  geo.rotateY(-Math.PI / 2);
-  geo.center();
+// Stock FlightGear AI assets are flat AC3D files. Keep the original texture
+// coordinates per face corner, including the seams on the two fuselage sides.
+function readAC(source, neo) {
+  const positions = [],
+    uv = [];
+  for (const obj of source.split("OBJECT poly").slice(1)) {
+    const lines = obj.trim().split(/\r?\n/);
+    let loc = [0, 0, 0],
+      verts = [];
+    const numbers = (line) => line.trim().split(/\s+/).map(Number);
+    for (let i = 0; i < lines.length; i++) {
+      const [key, value] = lines[i].split(" ");
+      if (key === "loc") loc = numbers(lines[i].slice(4));
+      if (key === "numvert") {
+        for (let n = 0; n < Number(value); n++) {
+          const [a, b, c] = numbers(lines[++i]);
+          verts.push([c + loc[2], b + loc[1], -a - loc[0]]);
+        }
+      }
+      if (key === "refs") {
+        const face = [];
+        for (let n = 0; n < Number(value); n++) face.push(numbers(lines[++i]));
+        for (let n = 2; n < face.length; n++) {
+          for (const [index, u, v] of [face[0], face[n - 1], face[n]]) {
+            let [x, y, z] = verts[index];
+            if (neo) {
+              // Enlarge the nacelles around their axes and sweep the tip fences up.
+              if (
+                Math.abs(x) > 4.65 &&
+                Math.abs(x) < 6.85 &&
+                z > 1.7 &&
+                y < 2.96
+              ) {
+                x = Math.sign(x) * (5.745 + (Math.abs(x) - 5.745) * 1.17);
+                y = 1.86 + (y - 1.82) * 1.17;
+              }
+              if (Math.abs(x) > 16.89 && y > 4.55) {
+                const lift = (y - 4.55) * 5;
+                y += lift;
+                x += Math.sign(x) * lift * 0.47;
+                z -= lift * 0.53;
+              }
+            }
+            positions.push(x, y, z);
+            uv.push(u, v);
+          }
+        }
+      }
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   geo.computeBoundingBox();
-
-  if (wide(model)) {
-    const size = geo.boundingBox.getSize(new T.Vector3());
-    geo.scale(35.5 / size.x, 11.4 / size.y, 37.6 / size.z);
-    geo.computeBoundingBox();
-    group.scale.set(
-      type === "A350" ? 1.82 : 1.69,
-      1.49,
-      model.includes("A350") ? 1.78 : 1.68,
+  const center = geo.boundingBox.getCenter(new T.Vector3());
+  geo.translate(-center.x, -geo.boundingBox.min.y, -center.z);
+  return toCreasedNormals(geo, Math.PI / 3);
+}
+const geometries = new Map(),
+  textures = new Map();
+function loadTexture(path) {
+  if (!textures.has(path))
+    textures.set(
+      path,
+      new T.TextureLoader().loadAsync(path).then((tex) => {
+        tex.colorSpace = T.SRGBColorSpace;
+        tex.anisotropy = 8;
+        return tex;
+      }),
     );
-  } else if (model.includes("321")) group.scale.z = 1.18;
-  else if (model.includes("319")) group.scale.z = 0.9;
-  else if (type === "B737") group.scale.z = 1.045;
-  const half = geo.boundingBox.max.y;
-  mesh.position.y = half + 1.15;
-  mesh.castShadow = mesh.receiveShadow = true;
-  group.add(mesh);
-  const logo = document.createElement("canvas");
-  logo.width = 1024;
-  logo.height = 128;
-  const ctx = logo.getContext("2d");
-  ctx.fillStyle = iberia ? "#d71020" : "#122757";
-  ctx.font = "900 119px Arial";
-  ctx.textAlign = "center";
-  ctx.fillText(name.toUpperCase(), 512, 106, 1000);
-  const mat = mesh.material;
-  mat.roughness = 0.64;
-  mat.metalness = 0;
-  mat.customProgramCacheKey = () => type;
+  return textures.get(path);
+}
+const types = {
+  "Airbus A319": "A319",
+  "Airbus A320": "A320",
+  "Airbus A320neo": "A320",
+  "Airbus A321": "A321",
+  "Airbus A321neo": "A321",
+  "Airbus A350-900": "A350",
+  "Boeing 737-800": "738",
+  "Boeing 787-9": "787",
+  "Airbus A330-900neo": "339",
+  "Embraer RJ145": "ERJ145",
+  "Bombardier CRJ1000": "CR9",
+};
+const liveries = {
+  IBE: "Iberia",
+  VLG: "Vueling",
+  TAP: "TAP",
+  RYR: "Ryanair",
+  AEA: "AirEuropa",
+  WMT: "Wizz",
+};
+export function assetInfo(g) {
+  const type = types[g.aircraft];
+  const paint = type === "CR9" ? "IberiaRegional" : liveries[g.airline];
+  return {
+    type,
+    paint,
+    adapted:
+      !paint ||
+      (g.aircraft.endsWith("neo") && type !== "339") ||
+      type === "CR9",
+  };
+}
+
+// Registration-independent markings projected onto both sides of the aircraft.
+// Values are in metres relative to the centre of each FlightGear mesh.
+const decals = {
+  787: [14, 6.98, 14, 2.55, -26, 12.5, 8, 7],
+  738: [8, 4.14, 9, 1.52, -16.3, 9.3, 5.9, 5.3],
+  A350: [14, 7.57, 15, 2.38, -27.1, 12.25, 5.35, 5.35],
+  ERJ145: [6.7, 3.38, 5.1, 0.64, -12.15, 5.18, 2.05, 1.75],
+  A320: [5.8, 4.5, 12, 2.54, -14.9, 8.72, 2.94, 1.0],
+};
+async function decorate(mat, type, id) {
+  const [title, mark, volotea] = await Promise.all([
+    loadTexture("/marks/" + id + "-full.png"),
+    loadTexture("/marks/" + (id === "FPY" ? "FPY-full" : id) + ".png"),
+    id === "VOE" ? loadTexture("/flightgear/A319-Volotea.png") : null,
+  ]);
+  const [x, y, w, h, tx, ty, tw, th] =
+    id === "VOE" ? [9, 4.86, 8, 1.35, -14, 8, 4, 3] : decals[type];
+  mat.customProgramCacheKey = () => id + type;
   mat.onBeforeCompile = (s) => {
-    s.uniforms.primary = { value: new T.Color(base) };
-    s.uniforms.secondary = { value: new T.Color(accent) };
-    s.uniforms.pattern = {
-      value: ["IBE", "RYR", "VLG", "VOE", "FPY", "WMT"].indexOf(airline),
-    };
-    s.uniforms.logo = { value: new T.CanvasTexture(logo) };
+    if (volotea) s.uniforms.patternMap = { value: volotea };
+    s.uniforms.wordmark = { value: title };
+    s.uniforms.tailMark = { value: mark };
     s.vertexShader =
-      "varying vec3 localPos;\n" +
+      "varying vec3 pos;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\nlocalPos=position;",
+        "#include <begin_vertex>\npos=position;",
       );
     s.fragmentShader =
-      "varying vec3 localPos; uniform sampler2D logo; uniform vec3 primary, secondary; uniform int pattern;\n" +
+      `varying vec3 pos;
+  uniform sampler2D wordmark,tailMark,patternMap;
+  vec4 decal(sampler2D tex,vec4 rect){
+    vec2 p=vec2(-(pos.z-rect.x)*sign(pos.x),pos.y-rect.y)/rect.zw+.5;
+    return texture2D(tex,clamp(p,0.,1.))*step(0.,min(p.x,p.y))*step(max(p.x,p.y),1.);
+  }
+  ` +
       s.fragmentShader.replace(
         "#include <map_fragment>",
         `
-   #include <map_fragment>
-   vec3 p=localPos+vec3(0.,${half.toFixed(3)},0.);
-   float x=abs(p.x), y=p.y, z=p.z;
-   vec3 c=diffuseColor.rgb;
-   bool ib=pattern==0;
-   vec3 red=vec3(.82,.006,.02), gold=vec3(1.,.51,.004), blue=vec3(.006,.022,.112);
-   float lum=dot(c,vec3(.299,.587,.114));
-   if(x<2.1){
-     float win=mod(z+.31,.62)-.31;
-     bool glass=(z>15.9 && z<17.45 && y>3.1+.19*(z-16.) && y<3.86+.15*(z-16.) && x>.045 && abs(x-.85)>.04) ||
-        (abs(z)<13.7 && x>1.55 && length(vec2(win*1.45,y-2.95))<.192);
-     c=glass?vec3(.026,.05,.083):vec3(.955,.965,.985);
-     if(ib){
-       if(z< -10.5-(y-4.)*.88 && y>1.8)c=red;
-       if(z< -12.3-(y-4.)*.89 && y>2. && y<7.9)c=gold;
-       if(z< -14.1-(y-4.)*.87 && y>2.)c=red;
-     }else if(pattern==1){
-       float stripe=1.38-.05*z+.002*z*z;
-       if(y<stripe && (x<1.6 || abs(z)>5.))c=blue;
-       else if(y<stripe+.15 && (x<1.6 || abs(z)>5.))c=gold;
-       if(z< -10.8 && y>4.8)c=blue;
-       if(y>6.2 && y<9.5 && z< -12.9-(y-6.)*.59 && z> -13.6-(y-6.)*1.12 && fract((z+y*.6)*4.)<.6)c=gold;
-     }else{
-       if(pattern==4 && !glass)c=primary;
-       if(pattern==5 && z>1. && !glass)c=primary;
-       if(z< -10.-(y-4.)*.83 && y>1.7){
-         c=primary;
-         if(mod(z+y*.86,8.)<2.)c=secondary;
-         if(pattern==2)c=length(mod(vec2(y,z),.87)-.435)<.26?primary:vec3(.88);
-         if(pattern==3)c=mod(floor(y*.95)+floor(z*.95),2.)==0.?primary:secondary;
-       }
+  #include <map_fragment>
+  float x=abs(pos.x),y=pos.y,z=pos.z;
+  vec3 c=diffuseColor.rgb;
+  vec4 letters=decal(wordmark,vec4(${[x, y, w, h]}));
+  vec4 tail=decal(tailMark,vec4(${[tx, ty, tw, th]}));
+  if(x < ${type === "A350" || type === "787" ? "3.05" : type === "ERJ145" ? "1.21" : "2.07"}){
+    ${
+      id === "FPY"
+        ? `
+     if(y>1.7)c*=vec3(1.05,.006,.029);
+     letters.rgb=vec3(1.);
+     tail.rgb=vec3(1.);
+    `
+        : ""
+    }
+    ${
+      id === "CSH"
+        ? `
+     if(y>${type === "787" ? "8." : "5.8"} && z< -10.){
+       c=vec3(.76,.002,.036);
+       tail.rgb=vec3(1.);
      }
-     vec2 uv=vec2(.5-(z-7.)*sign(p.x)/(ib?16.:13.),(y-3.1)/1.28);
-     if(uv.x>0. && uv.x<1. && uv.y>0. && uv.y<1. && x>1.2){
-       vec4 mark=texture2D(logo,uv);
-       c=mix(c,(pattern==4 || pattern==5)?vec3(1.):primary,mark.a);
-     }
-   }else{
-     c=vec3(.49+.48*lum,.52+.45*lum,.56+.42*lum);
-     if(x>16.6)c=primary;
-     if(x<6.45 && y<2.3 && z>1.3 && x>3.7){
-       c=ib?vec3(.94):pattern==2?secondary:primary;
-       float radius=length(vec2(x-(ib?5.5:5.0),y-1.1));
-       if(z>(ib?6.45:4.85) && radius<1.)c=vec3(.65);
-       if(z>(ib?6.45:4.85) && radius<.87)c=vec3(.025+.05*lum);
-     }
-   }
-   diffuseColor.rgb=c;
-   `,
+    `
+        : ""
+    }
+    ${
+      id === "VOE"
+        ? `
+     if(z< -6.)c=texture2D(patternMap,vMapUv).rgb;
+     tail.a=0.;
+    `
+        : ""
+    }
+    if(x>.62 && max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)>.16)c=mix(c,letters.rgb,letters.a);
+    c=mix(c,tail.rgb,tail.a);
+  }
+  ${
+    id === "FPY"
+      ? `
+    if(x>4.3 && x<7.1 && z>2.5 && y<3.1)c*=vec3(1.,.02,.04);
+  `
+      : ""
+  }
+  diffuseColor.rgb=c;
+  `,
       );
   };
-  for (const [x, z] of [
-    [0, 14],
-    [-3, -2],
-    [3, -2],
-  ]) {
-    const leg = new T.Mesh(
-      new T.CylinderGeometry(0.13, 0.13, 1.9),
-      new T.MeshStandardMaterial({ color: 0x626568 }),
-    );
-    leg.position.set(x, 1.3, z);
-    group.add(leg);
-    for (const offset of [-0.22, 0.22]) {
-      const tire = new T.Mesh(
-        new T.CylinderGeometry(0.52, 0.52, 0.33, 20),
-        new T.MeshStandardMaterial({ color: 0x222326 }),
-      );
-      tire.rotation.z = Math.PI / 2;
-      tire.position.set(x + offset, 0.52, z);
-      tire.castShadow = true;
-      group.add(tire);
-    }
-  }
-  return group;
 }
-
-// Regional jets with rear-mounted engines and a T-tail.
-function regional(model, primary, accent) {
+export async function aircraft(g) {
+  const { type, paint } = assetInfo(g);
+  const neo = g.aircraft.endsWith("neo") && type !== "339";
+  const key = type + (neo ? "neo" : "");
+  if (!geometries.has(key))
+    geometries.set(
+      key,
+      fetch("/flightgear/" + type + ".ac")
+        .then((r) => {
+          if (!r.ok) throw Error(type);
+          return r.text();
+        })
+        .then((source) => readAC(source, neo)),
+    );
+  const texture = type + "-" + (paint || "Default");
+  const [geo, map] = await Promise.all([
+    geometries.get(key),
+    loadTexture("/flightgear/" + texture + ".png"),
+  ]);
+  const mat = new T.MeshStandardMaterial({
+    map,
+    side: T.DoubleSide,
+    roughness: 0.43,
+    metalness: 0.06,
+  });
+  if (!paint) await decorate(mat, type, g.airline);
   const group = new T.Group();
-  const white = "#fbfcff";
-  function add(geo, color, x = 0, y = 0, z = 0) {
-    const mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ color }));
-    mesh.position.set(x, y, z);
-    mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh);
-    return mesh;
-  }
-  function body(profile, color, x, y, z) {
-    return add(
-      new T.LatheGeometry(
-        profile.map(([r, h]) => new T.Vector2(r, h)),
-        32,
-      ).rotateX(Math.PI / 2),
-      color,
-      x,
-      y,
-      z,
-    );
-  }
-  body(
-    [
-      [0, -19.5],
-      [0.55, -18],
-      [1.36, -12],
-      [1.36, 14],
-      [1.21, 16],
-      [0.73, 17.4],
-      [0.4, 18.3],
-      [0, 18.6],
-    ],
-    white,
-    0,
-    2.7,
-    0,
-  );
-  const glass = "#26374d";
-  add(new T.SphereGeometry(1, 24, 16), glass, 0, 3.21, 16.3).scale.set(
-    1.09,
-    0.44,
-    1.08,
-  );
-  function foil(points, depth, color, x, y, z, vertical = false) {
-    const shape = new T.Shape(points.map((p) => new T.Vector2(...p)));
-    const g = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
-    if (vertical) g.rotateY(-Math.PI / 2);
-    else g.rotateX(Math.PI / 2);
-    add(g, color, x, y, z);
-  }
-  foil(
-    [
-      [-18.7, 0],
-      [-13, 0],
-      [-16.9, 6.6],
-      [-19.3, 6.6],
-    ],
-    0.32,
-    primary,
-    0.16,
-    3,
-    0,
-    true,
-  );
-  foil(
-    [
-      [-18, 4],
-      [-15, 1],
-      [-15.7, 2.7],
-      [-18, 5.3],
-    ],
-    0.35,
-    accent,
-    0.175,
-    3,
-    0,
-    true,
-  );
-  for (const d of [-1, 1]) {
-    foil(
-      [
-        [0, 2],
-        [13 * d, -5],
-        [13 * d, -6.3],
-        [0, -3],
-      ],
-      0.26,
-      "#d7dbe0",
-      0,
-      2,
-      0,
-    );
-    foil(
-      [
-        [0, 1.6],
-        [5 * d, -0.6],
-        [5 * d, -1.7],
-        [0, -1.1],
-      ],
-      0.16,
-      white,
-      0,
-      9.6,
-      -17.8,
-    );
-    body(
-      [
-        [0, -14.5],
-        [0.5, -14.5],
-        [0.88, -13],
-        [0.88, -10],
-        [0.8, -9.9],
-        [0, -9.9],
-      ],
-      primary,
-      2 * d,
-      3.3,
-      0,
-    );
-    add(new T.CircleGeometry(0.7, 24), glass, 2 * d, 3.3, -9.88);
-    for (let i = 0; i < 34; i++)
-      add(
-        new T.SphereGeometry(0.15, 8, 6),
-        glass,
-        d * 1.325,
-        2.97,
-        13 - i * 0.65,
-      );
-  }
-  for (const x of [0, -2, 2]) {
-    add(new T.CylinderGeometry(0.1, 0.1, 1.6), glass, x, 1, x ? -1 : 14);
-    add(
-      new T.CylinderGeometry(0.42, 0.42, 0.55).rotateZ(Math.PI / 2),
-      "#232323",
-      x,
-      0.42,
-      x ? -1 : 14,
-    );
-  }
-  if (model.includes("145")) group.scale.set(0.79, 0.71, 0.79);
+  const mesh = new T.Mesh(geo, mat);
+  mesh.castShadow = mesh.receiveShadow = true;
+  if (type === "CR9") mesh.scale.set(1.07, 1.03, 1.076);
+  group.add(mesh);
   return group;
 }

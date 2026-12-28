@@ -1,17 +1,17 @@
-export const liveries = {
-  IBE: ["Iberia", "#dc1425", "#ffba00"],
-  AEA: ["Air Europa", "#174baf", "#55caff"],
-  RYR: ["Ryanair", "#102960", "#ffc900"],
-  FPY: ["PLAY", "#f32639", "#ffffff"],
-  VOE: ["Volotea", "#de1e44", "#faf1ef"],
-  CSH: ["Shanghai Airlines", "#e82332", "#153781"],
-  CES: ["China Eastern", "#143a89", "#e3253b"],
-  WMT: ["Wizz Air Malta", "#d21780", "#50188b"],
-  VLG: ["Vueling", "#686973", "#ffce00"],
-  TAP: ["TAP Air Portugal", "#6db31d", "#e61b24"],
-  GTS: ["Transair", "#153877", "#f6b326"],
+const names = {
+  IBE: "Iberia",
+  AEA: "Air Europa",
+  RYR: "Ryanair",
+  FPY: "PLAY",
+  VOE: "Volotea",
+  CSH: "Shanghai Airlines",
+  CES: "China Eastern",
+  WMT: "Wizz Air Malta",
+  VLG: "Vueling",
+  TAP: "TAP Air Portugal",
+  GTS: "Transair",
 };
-export const airline = (f) => liveries[f.airline]?.[0] || f.airline;
+export const airline = (f) => names[f.airline] || f.airline;
 export const count = (n) => (n === 1 ? "1 vuelo" : n + " vuelos");
 export const wide = (model) => /A350|A330|787/.test(model);
 export function buildFleet(flights) {
