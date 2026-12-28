@@ -110,8 +110,8 @@ export function assetInfo(g) {
 // Registration-independent markings projected onto both sides of the aircraft.
 // Values are in metres relative to the centre of each FlightGear mesh.
 const decals = {
-  787: [14, 6.98, 14, 2.55, -26, 12.5, 8, 7],
-  738: [8, 4.14, 9, 1.52, -16.3, 9.3, 5.9, 5.3],
+  787: [14, 7.12, 12.8, 1.74, -26, 12.5, 8, 7],
+  738: [8, 4.76, 8.4, 1.04, -16.3, 9.3, 5.9, 5.3],
   A350: [14, 7.57, 15, 2.38, -27.1, 12.25, 5.35, 5.35],
   ERJ145: [6.7, 3.38, 5.1, 0.64, -12.15, 5.18, 2.05, 1.75],
   A320: [5.8, 4.5, 12, 2.54, -14.9, 8.72, 2.94, 1.0],
@@ -123,7 +123,7 @@ async function decorate(mat, type, id) {
     id === "VOE" ? loadTexture("/flightgear/A319-Volotea.png") : null,
   ]);
   const [x, y, w, h, tx, ty, tw, th] =
-    id === "VOE" ? [9, 4.86, 8, 1.35, -14, 8, 4, 3] : decals[type];
+    id === "VOE" ? [9, 5.34, 8, 1.08, -14, 8, 4, 3] : decals[type];
   mat.customProgramCacheKey = () => id + type;
   mat.onBeforeCompile = (s) => {
     if (volotea) s.uniforms.patternMap = { value: volotea };
@@ -179,7 +179,11 @@ async function decorate(mat, type, id) {
     `
         : ""
     }
-    if(x>.62 && max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)>.16)c=mix(c,letters.rgb,letters.a);
+    // Multiply coloured ink into the paint so white backgrounds and
+    // antialiased edges inherit the fuselage colour. PLAY uses white ink.
+    if(x>.62 && max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)>.16){
+      c=mix(c,${id === "FPY" ? "letters.rgb" : "c * letters.rgb"},letters.a);
+    }
     c=mix(c,tail.rgb,tail.a);
   }
   ${
