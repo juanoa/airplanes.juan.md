@@ -1,21 +1,6 @@
-import "@fontsource-variable/inter/index.css";
-import "@fontsource/ibm-plex-mono/500.css";
-import "./style.css";
 import * as T from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
-import {
-  createIcons,
-  Plane,
-  List,
-  CircleHelp,
-  Minus,
-  Plus,
-  RotateCcw,
-  RotateCw,
-  Settings,
-  X,
-  ArrowRight,
-} from "lucide";
+import { createIcons, ArrowRight } from "lucide";
 import { aircraft } from "./aircraft";
 import { apron } from "./apron";
 import { buildFleet, layout, airline, count } from "./fleet";
@@ -108,21 +93,7 @@ const date = (f) =>
     month: "short",
     year: "numeric",
   });
-const icon = () =>
-  createIcons({
-    icons: {
-      Plane,
-      List,
-      CircleHelp,
-      Minus,
-      Plus,
-      RotateCcw,
-      RotateCw,
-      Settings,
-      X,
-      ArrowRight,
-    },
-  });
+const icon = () => createIcons({ icons: { ArrowRight } });
 const route = (f) => `${f.origin}<i data-lucide="arrow-right"></i>${f.dest}`;
 const aside = $("aside");
 let selectedGroup = null;
@@ -478,7 +449,6 @@ canvas.onclick = (e) => {
   if (f) openGroup(f, true);
   else closePanel();
 };
-icon();
 Promise.all(fleet.map(aircraft)).then((models) => {
   models.forEach((plane, i) => {
     const [x, z] = stands[i],
@@ -495,7 +465,6 @@ Promise.all(fleet.map(aircraft)).then((models) => {
     $("#markers").append(el);
     markers.push(el);
   });
-  icon();
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   render();
