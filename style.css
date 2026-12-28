@@ -15,7 +15,6 @@ canvas {
   cursor: grab;
 }
 button,
-.brand,
 nav,
 aside {
   background: white;
@@ -27,7 +26,6 @@ aside {
     0 6px 22px #151c2917;
 }
 button,
-.brand,
 nav,
 header,
 .right,
@@ -56,31 +54,11 @@ svg {
 header {
   position: fixed;
   inset: 24px 26px auto;
-  justify-content: space-between;
+  justify-content: flex-end;
   pointer-events: none;
 }
 header > * {
   pointer-events: auto;
-}
-.brand {
-  font-weight: 680;
-  letter-spacing: -0.7px;
-  font-size: 20px;
-  padding: 8px 17px 8px 9px;
-  gap: 11px;
-}
-.brand span {
-  background: #2363ea;
-  color: white;
-  width: 35px;
-  height: 35px;
-  border-radius: 10px;
-}
-.brand svg {
-  fill: white;
-  stroke-width: 1;
-  width: 23px;
-  height: 23px;
 }
 #help,
 #close {
@@ -232,6 +210,9 @@ input,
   grid-template-columns: 1fr auto;
   text-align: right;
 }
+.row > span {
+  justify-self: end;
+}
 .row strong,
 .row small:first-of-type {
   justify-content: start;
@@ -241,15 +222,8 @@ input,
   header {
     inset: 14px 12px auto;
   }
-  .brand {
-    font-size: 16px;
-    padding: 6px 10px;
-  }
   .right {
     gap: 5px;
-  }
-  #list {
-    padding: 0 11px;
   }
   aside {
     right: 4vw;
@@ -271,18 +245,6 @@ nav {
 }
 aside {
   z-index: 3;
-}
-#fleet {
-  background: #edf3ff;
-  color: #185adb;
-  box-shadow: none;
-  padding: 0 10px;
-  height: 32px;
-  border-radius: 9px;
-  font-size: 13px;
-}
-#fleet:hover {
-  background: #dae6ff;
 }
 .label {
   height: 51px;
@@ -347,19 +309,7 @@ aside {
   border: 0;
 }
 @media (max-width: 650px) {
-  .brand {
-    gap: 6px;
-    font-size: 14px;
-    padding: 6px;
-  }
-  .brand span {
-    width: 28px;
-    height: 30px;
-  }
-  #fleet {
-    padding: 0 5px;
-    font-size: 11px;
-  }
+  #fleet,
   #list {
     font-size: 12px;
     padding: 0 8px;

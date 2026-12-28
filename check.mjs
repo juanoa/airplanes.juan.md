@@ -47,6 +47,7 @@ try {
   await page.mouse.wheel(0, 100);
   await settled();
   await page.click("#reset");
+  await page.waitForSelector(".label:visible");
   const visibleLabels = page.locator(".label:visible");
   assert.deepEqual(await visibleLabels.allTextContents(), [selectedLabel]);
   await page.locator(".row").first().click();
@@ -56,7 +57,7 @@ try {
   assert.equal(await visibleLabels.count(), 0);
   await page.click("#tags");
   assert.ok(await visibleLabels.count() > 1);
-  await page.click("#fleet");
+  await page.getByRole("button", { name: "Aircrafts", exact: true }).click();
   await page.click("#all");
   await page.waitForTimeout(500);
   await page.screenshot({ path: "/tmp/fleet.jpg" });
@@ -73,8 +74,12 @@ try {
   await page.click("#return");
   assert.equal(await page.locator(".row").count(), 17);
   await page.click("#close");
-  await page.click("#list");
+  await page.getByRole("button", { name: "Flights", exact: true }).click();
   assert.equal(await page.locator(".row").count(), 84);
+  const tp93 = page.locator(".row").filter({ hasText: "TP93" });
+  const codeBox = await tp93.locator("span").boundingBox();
+  const modelBox = await tp93.locator("small").last().boundingBox();
+  assert.equal(codeBox.x + codeBox.width, modelBox.x + modelBox.width);
   await page.fill("input", "DUB");
   assert.equal(await page.locator(".row").count(), 2);
   await page.click("#close");

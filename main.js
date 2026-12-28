@@ -36,7 +36,6 @@ const flights = rawFlights.map((row) =>
 );
 const fleet = buildFleet(flights);
 const stands = layout(fleet);
-$("#fleet").textContent = fleet.length + " aircraft";
 const bounds = new T.Vector3(
   135,
   0,
@@ -174,7 +173,7 @@ function renderRows(rows, group) {
 }
 function showList(query = "") {
   panel(
-    '<h2>My Flights</h2><input placeholder="Flight, registration, airline or aircraft" aria-label="Search flights"><div id="rows"></div>',
+    '<h2>Flights</h2><input placeholder="Flight, registration, airline or aircraft" aria-label="Search flights"><div id="rows"></div>',
   );
   const input = $("input");
   input.value = query;
@@ -219,7 +218,7 @@ $("#fleet").onclick = showFleet;
 $("#list").onclick = () => showList();
 $("#help").onclick = () =>
   panel(
-    `<h2>Explore the Hangar</h2><p>Drag to pan. Right-drag or drag with two fingers to rotate. Scroll or pinch to zoom.</p><p>Select an aircraft or its label to see flights for that model and airline. Open My Flights to search your full flight history.</p><small>Models and textures from <a href="https://gitlab.com/flightgear/fgdata/-/tree/next/AI/Aircraft">FlightGear</a> · <a href="/flightgear/LICENSE.md">GPL v2</a>. Logos from <a href="https://github.com/Jxck-S/airline-logos">Airline Logos</a>. Some aircraft variants and liveries have been adapted.</small>`,
+    `<h2>Explore the Hangar</h2><p>Drag to pan. Right-drag or drag with two fingers to rotate. Scroll or pinch to zoom.</p><p>Select an aircraft or its label to see flights for that model and airline. Open Flights to search your full flight history.</p><small>Models and textures from <a href="https://gitlab.com/flightgear/fgdata/-/tree/next/AI/Aircraft">FlightGear</a> · <a href="/flightgear/LICENSE.md">GPL v2</a>. Logos from <a href="https://github.com/Jxck-S/airline-logos">Airline Logos</a>. Some aircraft variants and liveries have been adapted.</small>`,
   );
 $("#close").onclick = closePanel;
 onkeydown = (e) => {
