@@ -216,6 +216,7 @@ aside {
   width: min(346px, 92vw);
   max-height: calc(100dvh - 196px);
   overflow: auto;
+  overscroll-behavior-y: none;
   padding: var(--panel-padding);
   line-height: 1.6;
 }
