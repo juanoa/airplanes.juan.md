@@ -12,8 +12,7 @@ import {
   Plus,
   RotateCcw,
   RotateCw,
-  Tags,
-  Scan,
+  Settings,
   X,
   ArrowRight,
 } from "lucide";
@@ -104,8 +103,7 @@ const icon = () =>
       Plus,
       RotateCcw,
       RotateCw,
-      Tags,
-      Scan,
+      Settings,
       X,
       ArrowRight,
     },
@@ -162,7 +160,7 @@ function renderRows(rows, group) {
     (el, i) =>
       (el.onclick = () => {
         const scroll = aside.scrollTop,
-          query = $("input")?.value;
+          query = aside.querySelector("input")?.value;
         detail(rows[i], () => {
           if (group) openGroup(group);
           else showList(query);
@@ -176,7 +174,7 @@ function showList(query = "") {
   panel(
     '<h2>Flights</h2><input placeholder="Flight, registration, airline or aircraft" aria-label="Search flights"><div id="rows"></div>',
   );
-  const input = $("input");
+  const input = aside.querySelector("input");
   input.value = query;
   input.oninput = () =>
     renderRows(
@@ -205,12 +203,8 @@ function openGroup(g, locate = false) {
 }
 function showFleet() {
   panel(
-    `<h2>${fleet.length} aircraft</h2><button class="back" id="all">Overview</button>${fleet.map((g) => `<button class="row group"><strong>${badge(g)}</strong><small>${count(g.rows.length)}</small><small>${g.aircraft}</small></button>`).join("")}`,
+    `<h2>${fleet.length} ${fleet.length === 1 ? "airplane" : "airplanes"}</h2>${fleet.map((g) => `<button class="row group"><strong>${badge(g)}</strong><small>${count(g.rows.length)}</small><small>${g.aircraft}</small></button>`).join("")}`,
   );
-  $("#all").onclick = () => {
-    closePanel();
-    overview();
-  };
   document
     .querySelectorAll(".group")
     .forEach((el, i) => (el.onclick = () => openGroup(fleet[i], true)));
@@ -222,9 +216,6 @@ $("#help").onclick = () =>
     `<h2>Explore the Hangar</h2><p>Drag to pan. Right-drag or drag with two fingers to rotate. Scroll or pinch to zoom.</p><p>Select an aircraft or its label to see flights for that model and airline. Open Flights to search your full flight history.</p><small>Models and textures from <a href="https://gitlab.com/flightgear/fgdata/-/tree/next/AI/Aircraft">FlightGear</a> · <a href="/flightgear/LICENSE.md">GPL v2</a>. Logos from <a href="https://github.com/Jxck-S/airline-logos">Airline Logos</a>. Some aircraft variants and liveries have been adapted.</small>`,
   );
 $("#close").onclick = closePanel;
-onkeydown = (e) => {
-  if (e.key === "Escape") closePanel();
-};
 let dirty = true;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let transition = null;
@@ -327,11 +318,12 @@ function focusGroup(g) {
   );
 }
 function overview() {
-  view(0, 0, 0, 0.49, camera.right * 2);
+  view(0, 0, 0, 0.49, camera.right * 2, true);
 }
-function reset() {
+function reset(animate = false) {
   const aspect = innerWidth / innerHeight;
-  view(-23, 16, 0.31, 0.64, aspect < 0.9 ? 85 : Math.max(154, 118 * aspect));
+  const width = aspect < 0.9 ? 85 : Math.max(154, 118 * aspect);
+  view(-23, 16, 0.31, 0.64, width, animate);
 }
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
@@ -356,11 +348,45 @@ function resize() {
 }
 window.onresize = resize;
 resize();
-$("#reset").onclick = reset;
-$("#tags").onclick = (e) => {
-  const b = e.currentTarget;
-  $("#markers").hidden = !$("#markers").hidden;
-  b.setAttribute("aria-pressed", String(!$("#markers").hidden));
+const settings = $("#settings");
+const cameraSettings = $("#camera-settings");
+const tags = $("#tags");
+function setSettingsOpen(open) {
+  cameraSettings.hidden = !open;
+  settings.setAttribute("aria-expanded", String(open));
+}
+settings.onclick = () => setSettingsOpen(cameraSettings.hidden);
+function updateLabelVisibility() {
+  $("#markers").hidden = !tags.checked;
+}
+tags.addEventListener("change", updateLabelVisibility);
+updateLabelVisibility();
+document.addEventListener("click", (e) => {
+  if (
+    !cameraSettings.hidden &&
+    !settings.contains(e.target) &&
+    !cameraSettings.contains(e.target)
+  )
+    setSettingsOpen(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (cameraSettings.hidden) closePanel();
+  else {
+    setSettingsOpen(false);
+    settings.focus();
+  }
+});
+$("#reset").onclick = () => {
+  reset(true);
+  setSettingsOpen(false);
+  settings.focus();
+};
+$("#overview").onclick = () => {
+  closePanel();
+  overview();
+  setSettingsOpen(false);
+  settings.focus();
 };
 for (const [id, d] of [
   ["plus", 1],

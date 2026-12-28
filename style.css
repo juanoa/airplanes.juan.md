@@ -16,7 +16,8 @@ canvas {
 }
 button,
 nav,
-aside {
+aside,
+#camera-settings {
   background: white;
   border: none;
   color: inherit;
@@ -73,7 +74,7 @@ nav {
   padding: 6px;
   gap: 3px;
 }
-nav button,
+nav > button,
 #close {
   padding: 0;
   width: 42px;
@@ -82,7 +83,7 @@ nav button,
   border-radius: 10px;
   position: relative;
 }
-nav button:hover:after {
+nav > button:hover:not([aria-expanded="true"]):after {
   content: attr(aria-label);
   position: absolute;
   bottom: 56px;
@@ -93,9 +94,55 @@ nav button:hover:after {
   padding: 7px 10px;
   border-radius: 8px;
 }
-[aria-pressed="true"] {
+#settings[aria-expanded="true"] {
   color: #145ee6;
   background: #eaf1ff;
+}
+#camera-settings {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: 220px;
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  padding: 8px;
+}
+#camera-settings fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#camera-settings fieldset + fieldset {
+  margin-top: 6px;
+}
+#camera-settings legend {
+  padding: 6px 10px 2px;
+  color: #626875;
+  font-size: 12px;
+  font-weight: 600;
+}
+#camera-settings label,
+#camera-settings button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  box-shadow: none;
+  cursor: pointer;
+}
+#camera-settings label:hover {
+  background: #f1f5fa;
+}
+#tags {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #145ee6;
 }
 b {
   width: 1px;
@@ -190,7 +237,7 @@ dd {
   margin: 0;
   font-weight: 600;
 }
-input,
+input:not([type="checkbox"]),
 .back {
   width: 100%;
   padding: 12px;
@@ -241,12 +288,14 @@ input,
 [hidden] {
   display: none !important;
 }
-header,
-nav {
+header {
   z-index: 2;
 }
 aside {
   z-index: 3;
+}
+nav {
+  z-index: 4;
 }
 .label {
   height: 51px;
@@ -304,7 +353,6 @@ aside {
 .group {
   gap: 2px;
 }
-#all,
 #related {
   background: #edf3ff;
   color: #145ee6;
@@ -325,7 +373,7 @@ aside {
   }
   aside {
     top: auto;
-    bottom: 12px;
+    bottom: 80px;
     max-height: 58dvh;
   }
 }

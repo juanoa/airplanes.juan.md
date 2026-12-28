@@ -33,12 +33,20 @@
       <button id="right" aria-label="Rotate right">
         <i data-lucide="rotate-cw"></i></button
       ><b></b>
-      <button id="tags" aria-label="Aircraft labels" aria-pressed="true">
-        <i data-lucide="tags"></i>
+      <button id="settings" aria-label="Settings" aria-expanded="false" aria-controls="camera-settings">
+        <i data-lucide="settings"></i>
       </button>
-      <button id="reset" aria-label="Reset view">
-        <i data-lucide="scan"></i>
-      </button>
+      <div id="camera-settings" hidden>
+        <fieldset>
+          <legend>Display</legend>
+          <label><input id="tags" type="checkbox" checked /> Aircraft labels</label>
+        </fieldset>
+        <fieldset>
+          <legend>Views</legend>
+          <button id="reset">Reset</button>
+          <button id="overview">Overview</button>
+        </fieldset>
+      </div>
     </nav>
     <aside hidden>
       <button id="close" aria-label="Close"><i data-lucide="x"></i></button>
