@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="96" viewBox="0 0 100 16">
+  <g transform="translate(1 2) scale(.75 1)">
+    <path fill="#00853f" d="M0 0h8v12H0z"/>
+    <path fill="#fdef42" d="M8 0h8v12H8z"/>
+    <path fill="#e31b23" d="M16 0h8v12h-8z"/>
+    <path fill="#00853f" d="m12 2.5 2 6.4-5.3-4h6.6l-5.3 4z"/>
+  </g>
+  <text x="24" y="14" font-family="Arial,sans-serif" font-weight="bold" font-size="17" letter-spacing="2" fill="white">6V-AJB</text>
+</svg>

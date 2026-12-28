@@ -107,25 +107,28 @@ export function assetInfo(g) {
   };
 }
 
-// Registration-independent markings projected onto both sides of the aircraft.
+// Markings projected onto both sides of the aircraft.
 // Values are in metres relative to the centre of each FlightGear mesh.
 const decals = {
   787: [14, 7.12, 12.8, 1.74, -26, 12.5, 8, 7],
   738: [8, 4.76, 8.4, 1.04, -16.3, 9.3, 5.9, 5.3],
   A350: [14, 7.57, 15, 2.38, -27.1, 12.25, 5.35, 5.35],
-  ERJ145: [6.7, 3.38, 5.1, 0.64, -12.15, 5.18, 2.05, 1.75],
+  ERJ145: [5.69, 2.79, 7.54, 1.12, -12.48, 5.21, 1.83, 0.54],
   A320: [5.8, 4.5, 12, 2.54, -14.9, 8.72, 2.94, 1.0],
 };
 async function decorate(mat, type, id) {
-  const [title, mark, volotea] = await Promise.all([
-    loadTexture("/marks/" + id + "-full.png"),
-    loadTexture("/marks/" + (id === "FPY" ? "FPY-full" : id) + ".png"),
+  const transair = id === "GTS";
+  const [title, mark, volotea, registration] = await Promise.all([
+    loadTexture(transair ? "/marks/GTS-title.svg" : "/marks/" + id + "-full.png"),
+    loadTexture("/marks/" + (id === "FPY" || transair ? id + "-full" : id) + ".png"),
     id === "VOE" ? loadTexture("/flightgear/A319-Volotea.png") : null,
+    transair ? loadTexture("/marks/GTS-registration.svg") : null,
   ]);
   const [x, y, w, h, tx, ty, tw, th] =
     id === "VOE" ? [9, 5.34, 8, 1.08, -14, 8, 4, 3] : decals[type];
   mat.customProgramCacheKey = () => id + type;
   mat.onBeforeCompile = (s) => {
+    if (registration) s.uniforms.registrationMap = { value: registration };
     if (volotea) s.uniforms.patternMap = { value: volotea };
     s.uniforms.wordmark = { value: title };
     s.uniforms.tailMark = { value: mark };
@@ -137,7 +140,7 @@ async function decorate(mat, type, id) {
       );
     s.fragmentShader =
       `varying vec3 pos;
-  uniform sampler2D wordmark,tailMark,patternMap;
+  uniform sampler2D wordmark,tailMark,patternMap,registrationMap;
   vec4 decal(sampler2D tex,vec4 rect){
     vec2 p=vec2(-(pos.z-rect.x)*sign(pos.x),pos.y-rect.y)/rect.zw+.5;
     return texture2D(tex,clamp(p,0.,1.))*step(0.,min(p.x,p.y))*step(max(p.x,p.y),1.);
@@ -149,7 +152,10 @@ async function decorate(mat, type, id) {
   #include <map_fragment>
   float x=abs(pos.x),y=pos.y,z=pos.z;
   vec3 c=diffuseColor.rgb;
-  vec4 letters=decal(wordmark,vec4(${[x, y, w, h]}));
+  vec4 titleRect=vec4(${[x, y, w, h]});
+  // The ERJ service door sits farther aft on the starboard side.
+  ${transair ? "if(pos.x<0.)titleRect.x-=.8;" : ""}
+  vec4 letters=decal(wordmark,titleRect);
   vec4 tail=decal(tailMark,vec4(${[tx, ty, tw, th]}));
   if(x < ${type === "A350" || type === "787" ? "3.05" : type === "ERJ145" ? "1.21" : "2.07"}){
     ${
@@ -179,9 +185,21 @@ async function decorate(mat, type, id) {
     `
         : ""
     }
+    ${
+      transair
+        ? `
+     // 6V-AJB at Faro. The diagonal starts behind the wing.
+     float edge=z+2.55+1.42*(y-1.4);
+     c*=mix(vec3(.009,.019,.13),vec3(1.),smoothstep(-.02,.02,edge));
+     vec4 reg=decal(registrationMap,vec4(-6.34,2.12,2.1,.336));
+     c=mix(c,reg.rgb,reg.a);
+     tail.rgb=mix(tail.rgb,vec3(1.),.32);
+    `
+        : ""
+    }
     // Multiply coloured ink into the paint so white backgrounds and
     // antialiased edges inherit the fuselage colour. PLAY uses white ink.
-    if(x>.62 && max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)>.16){
+    if(x>.62 && max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)>${transair ? ".32" : ".16"}){
       c=mix(c,${id === "FPY" ? "letters.rgb" : "c * letters.rgb"},letters.a);
     }
     c=mix(c,tail.rgb,tail.a);
@@ -190,6 +208,14 @@ async function decorate(mat, type, id) {
     id === "FPY"
       ? `
     if(x>4.3 && x<7.1 && z>2.5 && y<3.1)c*=vec3(1.,.02,.04);
+  `
+      : ""
+  }
+  ${
+    transair
+      ? `
+    if(y>6.05 && z< -10. && x>=1.21)c*=vec3(.009,.019,.13);
+    if(x>1.3 && x<2.8 && z< -8.97 && y>2.2 && y<4.)c*=vec3(.01,.06,.65);
   `
       : ""
   }
