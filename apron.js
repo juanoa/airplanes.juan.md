@@ -1,3 +1,4 @@
+import { lane, roadCenter, roadEnd, traffic } from "./traffic.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -83,7 +84,7 @@ export function apron(scene, stands, renderer) {
   road.setLineDash([]);
   for (const d of [-1, 1]) {
     road.save();
-    road.translate(roadSpan / 2, d * 1.8);
+    road.translate(roadSpan / 2, d * lane);
     road.scale(d, d);
     line(road, white, 0.21, -2, 0, 2, 0, 1, -0.65);
     line(road, white, 0.21, 2, 0, 1, 0.65);
@@ -124,10 +125,8 @@ export function apron(scene, stands, renderer) {
   for (const [i, [x, z, scale]] of stands.entries()) {
     if (!rows.has(z)) {
       rows.add(z);
-      strips.push(
-        slab(roadMaterial, 0.012, z - 26.5 * scale, 1, 8),
-        slab(taxiMaterial, 0.012, z + 29 * scale, 1, taxiWidth),
-      );
+      slab(roadMaterial, 0.012, roadCenter(z, scale), roadEnd * 2, 8);
+      strips.push(slab(taxiMaterial, 0.012, z + 29 * scale, 1, taxiWidth));
     }
     c.save();
     c.translate(x, z);
@@ -181,7 +180,7 @@ export function apron(scene, stands, renderer) {
     span,
     span,
   );
-  const pieces = {};
+  let pieces = {};
   function part(g, color, x, y, z) {
     g.translate(x, y, z);
     (pieces[color] ??= []).push(g.index ? g.toNonIndexed() : g);
@@ -219,7 +218,7 @@ export function apron(scene, stands, renderer) {
       cone(x + d * 2.7, z + 17 * scale);
       cone(x + d * 6 * scale, z + 5.6 * scale);
     }
-    truck(x - 13 * scale, z + 15 * scale);
+
     for (let j = 0; j < 3; j++) {
       box(
         black,
@@ -241,8 +240,6 @@ export function apron(scene, stands, renderer) {
       );
     }
   }
-  for (const z of rows)
-    truck(-39, z - 26.5 * stands.find((s) => s[1] === z)[2]);
   for (const [color, geos] of Object.entries(pieces)) {
     const mesh = new T.Mesh(
       mergeGeometries(geos),
@@ -252,12 +249,58 @@ export function apron(scene, stands, renderer) {
     scene.add(mesh);
   }
 
-  return function resizeGround(radius) {
+  // The apron shadow map is baked once. Give the moving fleet its own
+  // soft contact shadow and share one instance buffer per material.
+  const simulation = traffic(stands);
+  pieces = {};
+  truck(0, 0);
+  const shadow = surface(64, 64);
+  const fade = shadow.createRadialGradient(32, 32, 10, 32, 32, 32);
+  fade.addColorStop(0, "rgba(20,25,30,0.52)");
+  fade.addColorStop(1, "rgba(20,25,30,0)");
+  shadow.fillStyle = fade;
+  shadow.fillRect(0, 0, 64, 64);
+  const batches = [];
+  function batch(geometry, material) {
+    const mesh = new T.InstancedMesh(
+      geometry,
+      material,
+      simulation.cars.length,
+    );
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.receiveShadow = true;
+    batches.push(mesh);
+    scene.add(mesh);
+  }
+  batch(
+    new T.PlaneGeometry(4.2, 6).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({
+      map: texture(shadow),
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  for (const [color, geos] of Object.entries(pieces))
+    batch(mergeGeometries(geos), new T.MeshStandardMaterial({ color }));
+
+  const pose = new T.Matrix4();
+  function updateTraffic(seconds) {
+    simulation.update(seconds);
+    simulation.cars.forEach(({ x, z, angle }, i) => {
+      pose.makeRotationY(angle).setPosition(x, 0.05, z);
+      for (const mesh of batches) mesh.setMatrixAt(i, pose);
+    });
+    for (const mesh of batches) mesh.instanceMatrix.needsUpdate = true;
+  }
+  updateTraffic(0);
+  asphalt.repeat.x = (2 * roadEnd) / roadSpan;
+  function resizeGround(radius) {
     // Keep an even number of tiles so resizing never shifts their world alignment.
     const width = Math.ceil(radius / concreteSpan) * concreteSpan * 2;
     floor.scale.set(width, 1, width);
     pavement.repeat.setScalar(width / concreteSpan);
-    asphalt.repeat.x = width / roadSpan;
     for (const strip of strips) strip.scale.x = width;
-  };
+  }
+  return { resizeGround, updateTraffic };
 }

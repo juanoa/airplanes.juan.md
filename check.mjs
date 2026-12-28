@@ -1,7 +1,8 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildFleet } from "./fleet.js";
+import { lane, traffic } from "./traffic.js";
+import { buildFleet, layout } from "./fleet.js";
 const flights = JSON.parse(readFileSync("flights.json"));
 const fleet = buildFleet(flights);
 assert.equal(fleet.length, 20);
@@ -21,6 +22,39 @@ for (const group of fleet) {
       .reverse(),
   );
 }
+const simulation = traffic(layout(fleet));
+const { cars } = simulation;
+assert.equal(cars.filter(c => c.state === "parked").length, 6);
+const roads = new Set(cars.map(c => c.road));
+assert.equal(roads.size, 4);
+for (const road of roads) {
+  const starts = road.cars.filter(c => c.state === "road").map(c => c.x).sort((a, b) => a - b);
+  assert.equal(starts.length, 3);
+  assert.ok(starts[1] - starts[0] >= 24 && starts[2] - starts[1] >= 24);
+}
+const transitions = new Set();
+for (let tick = 0; tick < 1800; tick++) {
+  const previous = cars.map(c => ({ state: c.state, x: c.x }));
+  simulation.update(0.1);
+  const reserved = new Set();
+  for (const [i, car] of cars.entries()) {
+    assert.ok(Number.isFinite(car.x + car.z + car.angle));
+    if (car.route) {
+      assert.ok(car.route.busy && !reserved.has(car.route));
+      reserved.add(car.route);
+    }
+    if (car.state === "road")
+      assert.ok(Math.abs(car.z - car.road.z - lane * car.direction) < 1e-6);
+    if (car.state === "parked") assert.equal(car.speed, 0);
+    if (Math.abs(previous[i].x - car.x) > 300) transitions.add("respawn");
+    if (previous[i].state !== car.state)
+      transitions.add(previous[i].state + "-" + car.state);
+  }
+}
+assert.deepEqual(transitions, new Set([
+  "road-enter", "enter-parked", "parked-exit", "exit-road", "respawn",
+]));
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
   args: ["--enable-unsafe-swiftshader"],

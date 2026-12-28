@@ -47,7 +47,7 @@ sun.shadow.bias = -0.00015;
 sun.shadow.normalBias = 0.035;
 sun.shadow.radius = 3;
 scene.add(sun, new T.HemisphereLight(0xe9f3ff, 0xd4cbbd, 1.52));
-const resizeGround = apron(scene, stands, renderer);
+const { resizeGround, updateTraffic } = apron(scene, stands, renderer);
 const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 2400);
 let orbitDistance = 900;
 const controls = new MapControls(camera, canvas);
@@ -471,6 +471,7 @@ Promise.all(fleet.map(aircraft)).then((models) => {
 });
 
 controls.addEventListener("change", () => (dirty = true));
+let lastTrafficFrame = 0;
 function render(now = performance.now()) {
   requestAnimationFrame(render);
   if (transition) advanceTransition(now);
@@ -478,10 +479,16 @@ function render(now = performance.now()) {
   const old = controls.target.clone();
   controls.target.clamp(bounds.clone().negate(), bounds);
   camera.position.add(controls.target).sub(old);
-  if (!dirty) return;
-  dirty = false;
+  const elapsed = now - lastTrafficFrame;
+  const moving = !reducedMotion.matches && elapsed >= 1000 / 60 - 0.5;
+  if (moving) {
+    updateTraffic(Math.min(elapsed / 1000, 0.25));
+    lastTrafficFrame = now;
+  }
+  if (!dirty && !moving) return;
   renderer.render(scene, camera);
-  updateMarkers();
+  if (dirty) updateMarkers();
+  dirty = false;
 }
 function updateMarkers() {
   const used = [];
