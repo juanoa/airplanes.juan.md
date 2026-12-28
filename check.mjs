@@ -38,12 +38,30 @@ try {
   await page.waitForSelector(".label", { state: "attached", timeout: 8000 });
   await page.screenshot({ path: "/tmp/hangar.jpg" });
   assert.equal(await page.locator(".label").count(), 20);
+  const settled = () => page.waitForSelector("#scene:not([data-moving])");
+  const label = page.locator(".label:visible").first();
+  const selectedLabel = await label.textContent();
+  await label.click();
+  await page.waitForSelector("#scene[data-moving]", { timeout: 2000 });
+  await page.mouse.move(400, 320);
+  await page.mouse.wheel(0, 100);
+  await settled();
+  await page.click("#reset");
+  const visibleLabels = page.locator(".label:visible");
+  assert.deepEqual(await visibleLabels.allTextContents(), [selectedLabel]);
+  await page.locator(".row").first().click();
+  assert.deepEqual(await visibleLabels.allTextContents(), [selectedLabel]);
+  await page.click("#tags");
+  await page.click("#close");
+  assert.equal(await visibleLabels.count(), 0);
+  await page.click("#tags");
+  assert.ok(await visibleLabels.count() > 1);
   await page.click("#fleet");
   await page.click("#all");
   await page.waitForTimeout(500);
   await page.screenshot({ path: "/tmp/fleet.jpg" });
   await page.mouse.click(344, 359);
-  await page.waitForTimeout(450);
+  await settled();
   await page.screenshot({ path: "/tmp/close.jpg" });
   assert.equal(await page.locator("h2").textContent(), "Boeing 737-800");
   assert.equal(await page.locator(".row").count(), 17);
@@ -66,7 +84,7 @@ try {
       await page.locator(".group").nth(i).click();
       assert.equal(await page.locator("h2").textContent(), fleet[i].aircraft);
       assert.equal(await page.locator(".row").count(), fleet[i].rows.length);
-      await page.waitForTimeout(170);
+      await settled();
       await page.screenshot({
         path: "/tmp/jet" + i + ".jpg",
         clip: { x: 0, y: 78, width: 820, height: 465 },
@@ -75,7 +93,9 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(500);
   await page.screenshot({ path: "/tmp/mobile.jpg" });
-  await page.locator(".label:visible").first().click({ timeout: 3000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await label.click({ timeout: 3000 });
+  assert.equal(await page.locator("#scene").getAttribute("data-moving"), null);
   assert.ok(await page.locator(".row").count());
   assert.deepEqual(errors, []);
 } finally {

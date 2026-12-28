@@ -112,7 +112,15 @@ const icon = () =>
   });
 const route = (f) => `${f.origin}<i data-lucide="arrow-right"></i>${f.dest}`;
 const aside = $("aside");
-function panel(html) {
+let selectedGroup = null;
+function closePanel() {
+  aside.hidden = true;
+  selectedGroup = null;
+  updateMarkers();
+}
+function panel(html, selection = null) {
+  selectedGroup = selection;
+  updateMarkers();
   $("section").innerHTML = html;
   aside.hidden = false;
   aside.scrollTop = 0;
@@ -128,14 +136,17 @@ function detail(f, back = showList) {
     Despegue: f.takeoff,
     Aterrizaje: f.landing,
   };
-  panel(`<h2>${code(f)}</h2><h1>${route(f)}</h1>${date(f)}${f.planned ? " · Previsto" : ""}
+  panel(
+    `<h2>${code(f)}</h2><h1>${route(f)}</h1>${date(f)}${f.planned ? " · Previsto" : ""}
   <dl>${Object.entries(data)
     .filter(([, v]) => v)
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
     .join("")}</dl>
   <small>${f.inferred ? "Modelo identificado por matrícula · " : ""}Horas locales · Flighty</small>
   ${group ? '<button class="back" id="related">Ver ' + count(group.rows.length) + " de este avión</button>" : ""}
-  <button class="back" id="return">Volver a la lista</button>`);
+  <button class="back" id="return">Volver a la lista</button>`,
+    selectedGroup,
+  );
   if (group) $("#related").onclick = () => openGroup(group, true);
   $("#return").onclick = () => back();
 }
@@ -187,6 +198,7 @@ function openGroup(g, locate = false) {
   if (locate) focusGroup(g);
   panel(
     `<h2>${g.aircraft}</h2><div class="summary">${badge(g)} · ${count(g.rows.length)}</div>${assetInfo(g).adapted ? '<small class="adapted">Representación adaptada</small>' : ""}<div id="rows"></div><button class="back">Ver todos los aviones</button>`,
+    g,
   );
   renderRows(g.rows, g);
   $(".back").onclick = showFleet;
@@ -196,7 +208,7 @@ function showFleet() {
     `<h2>${fleet.length} aviones</h2><button class="back" id="all">Vista de conjunto</button>${fleet.map((g) => `<button class="row group"><strong>${badge(g)}</strong><small>${count(g.rows.length)}</small><small>${g.aircraft}</small></button>`).join("")}`,
   );
   $("#all").onclick = () => {
-    aside.hidden = true;
+    closePanel();
     overview();
   };
   document
@@ -209,24 +221,76 @@ $("#help").onclick = () =>
   panel(
     `<h2>Explorar el hangar</h2><p>Arrastra para desplazarte. Gira con el botón derecho o con dos dedos. Usa la rueda o pellizca para acercarte.</p><p>Pulsa un avión o su etiqueta para ver todos los vuelos de ese modelo y aerolínea. En Mis vuelos puedes buscar el resto del historial.</p><small>Modelos y texturas de <a href="https://gitlab.com/flightgear/fgdata/-/tree/next/AI/Aircraft">FlightGear</a> · <a href="/flightgear/LICENSE.md">GPL v2</a>. Logotipos de <a href="https://github.com/Jxck-S/airline-logos">Airline Logos</a>. Algunas variantes y pinturas son adaptaciones.</small>`,
   );
-$("#close").onclick = () => (aside.hidden = true);
+$("#close").onclick = closePanel;
 onkeydown = (e) => {
-  if (e.key === "Escape") aside.hidden = true;
+  if (e.key === "Escape") closePanel();
 };
 let dirty = true;
-function view(x, z, azimuth, elevation, width) {
-  controls.target.set(x, 0, z);
-  camera.position
-    .setFromSphericalCoords(900, elevation, azimuth)
-    .add(controls.target);
-  camera.zoom = T.MathUtils.clamp(
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let transition = null;
+function cancelTransition() {
+  transition = null;
+  canvas.removeAttribute("data-moving");
+}
+controls.addEventListener("start", cancelTransition);
+
+function view(x, z, azimuth, elevation, width, animate = false) {
+  cancelTransition();
+  const target = new T.Vector3(x, 0, z).clamp(bounds.clone().negate(), bounds);
+  const zoom = T.MathUtils.clamp(
     (camera.right * 2) / width,
     1,
     controls.maxZoom,
   );
-  camera.updateProjectionMatrix();
+  if (animate && !reducedMotion.matches) {
+    const from = controls.target.clone();
+    const angle = controls.getAzimuthalAngle();
+    // Take the shortest path even when the orbit crosses ±π.
+    const delta = azimuth - angle;
+    transition = {
+      start: performance.now(),
+      duration: 540 + Math.min(300, from.distanceTo(target) * 2),
+      from,
+      target,
+      angle,
+      turn: Math.atan2(Math.sin(delta), Math.cos(delta)),
+      polar: controls.getPolarAngle(),
+      elevation,
+      initialZoom: camera.zoom,
+      zoom,
+    };
+    canvas.dataset.moving = "true";
+    // Clear residual damping from a previous drag before the next frame.
+    controls.enableDamping = false;
+    controls.update();
+    controls.enableDamping = true;
+    return;
+  }
+  controls.target.copy(target);
+  setCamera(azimuth, elevation, zoom);
   controls.update();
+}
+function setCamera(azimuth, elevation, zoom) {
+  camera.position
+    .setFromSphericalCoords(900, elevation, azimuth)
+    .add(controls.target);
+  camera.zoom = zoom;
+  camera.updateProjectionMatrix();
   dirty = true;
+}
+function advanceTransition(now) {
+  const t = transition;
+  const progress = reducedMotion.matches
+    ? 1
+    : T.MathUtils.clamp((now - t.start) / t.duration, 0, 1);
+  const eased = T.MathUtils.smoothstep(progress, 0, 1);
+  controls.target.lerpVectors(t.from, t.target, eased);
+  setCamera(
+    t.angle + t.turn * eased,
+    T.MathUtils.lerp(t.polar, t.elevation, eased),
+    t.initialZoom * (t.zoom / t.initialZoom) ** eased,
+  );
+  if (progress === 1) cancelTransition();
 }
 function focusGroup(g) {
   const [x, z, scale] = stands[fleet.indexOf(g)];
@@ -245,6 +309,7 @@ function focusGroup(g) {
     1.12,
     1.24,
     width,
+    true,
   );
 }
 function overview() {
@@ -282,6 +347,7 @@ for (const [id, d] of [
   ["right", -1],
 ]) {
   $("#" + id).onclick = () => {
+    cancelTransition();
     dirty = true;
     if (id === "plus" || id === "minus") {
       camera.zoom = T.MathUtils.clamp(
@@ -318,7 +384,7 @@ canvas.onclick = (e) => {
     return;
   const f = pick(e);
   if (f) openGroup(f, true);
-  else aside.hidden = true;
+  else closePanel();
 };
 icon();
 Promise.all(fleet.map(aircraft)).then((models) => {
@@ -344,8 +410,9 @@ Promise.all(fleet.map(aircraft)).then((models) => {
 });
 
 controls.addEventListener("change", () => (dirty = true));
-function render() {
+function render(now = performance.now()) {
   requestAnimationFrame(render);
+  if (transition) advanceTransition(now);
   controls.update();
   const old = controls.target.clone();
   controls.target.clamp(bounds.clone().negate(), bounds);
@@ -353,9 +420,16 @@ function render() {
   if (!dirty) return;
   dirty = false;
   renderer.render(scene, camera);
+  updateMarkers();
+}
+function updateMarkers() {
   const used = [];
   const pixels = (innerWidth * camera.zoom) / (2 * camera.right);
   markers.forEach((el, i) => {
+    if (selectedGroup && fleet[i] !== selectedGroup) {
+      el.hidden = true;
+      return;
+    }
     const p = planes[i].position
       .clone()
       .add(new T.Vector3(0, 5, 0))
