@@ -266,6 +266,9 @@ input:not([type="checkbox"]),
   grid-template-columns: 1fr auto;
   text-align: right;
 }
+#rows > .row {
+  padding-inline: 8px;
+}
 .row > span {
   justify-self: end;
 }
