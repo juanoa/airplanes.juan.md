@@ -88,7 +88,7 @@ controls.minZoom = 1;
 controls.maxZoom = 14;
 const planes = [],
   markers = [];
-const code = (f) =>
+const code = (f, separator = " ") =>
   (({
     GTS: "R2",
     IBE: "IB",
@@ -101,7 +101,7 @@ const code = (f) =>
     CSH: "FM",
     FPY: "OG",
     WMT: "W4",
-  })[f.airline] || f.airline) + f.number;
+  })[f.airline] || f.airline) + separator + f.number;
 const date = (f) =>
   new Date(f.date + "T12:00").toLocaleDateString("en-GB", {
     day: "numeric",
@@ -195,7 +195,7 @@ function showList(query = "") {
     renderRows(
       flights
         .filter((f) =>
-          [...Object.values(f), code(f), airline(f)]
+          [...Object.values(f), code(f), code(f, ""), airline(f)]
             .join(" ")
             .toLowerCase()
             .includes(input.value.trim().toLowerCase()),

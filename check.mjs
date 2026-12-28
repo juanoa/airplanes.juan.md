@@ -89,7 +89,7 @@ try {
   await page.click("#close");
   await page.getByRole("button", { name: "Flights", exact: true }).click();
   assert.equal(await page.locator(".row").count(), flights.length);
-  const tp93 = page.locator(".row").filter({ hasText: "TP93" });
+  const tp93 = page.locator(".row").filter({ hasText: "TP 93" });
   const codeBox = await tp93.locator("span").boundingBox();
   const modelBox = await tp93.locator("small").last().boundingBox();
   assert.equal(codeBox.x + codeBox.width, modelBox.x + modelBox.width);
