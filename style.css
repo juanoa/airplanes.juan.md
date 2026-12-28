@@ -22,7 +22,7 @@ body {
     sans-serif;
   overflow: hidden;
 }
-canvas {
+#scene {
   display: block;
   cursor: grab;
 }
@@ -287,6 +287,15 @@ h1 {
   justify-content: space-between;
   font-size: 36px;
   margin: 0;
+}
+.route-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 12px;
+  border-radius: 10px;
+  background: #e5edf7;
+  pointer-events: none;
 }
 dl div,
 .row {

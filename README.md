@@ -12,6 +12,8 @@ The fleet groups flights by marketing airline and Flighty aircraft model. Flight
 
 With the development server running, run `npx playwright install chromium` and `APP_URL=http://localhost:5173 npm test`. Adjust the port as needed. The test counts match the 28 December 2026 CSV export.
 
+The flight detail maps use public-domain land geometry from [Natural Earth](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/) and airport coordinates from [OurAirports](https://ourairports.com/data/). The map data ships with the site.
+
 ## Models and logos
 
 The scene uses original AC3D files and textures from [FlightGear AI Aircraft](https://gitlab.com/flightgear/fgdata/-/tree/9f50a03d5a1ccef394feb378b3ac132d9bddefac/AI/Aircraft), licensed under the [GPL v2](public/flightgear/LICENSE.md). The [asset inventory](public/flightgear/sources.json) records the source revision and file paths. The loader in `aircraft.js` transforms the coordinates and applies the adaptations in memory.

@@ -122,15 +122,22 @@ function detail(f, back = showList) {
   };
   panel(
     `<h2>${code(f)}</h2><h1>${route(f)}</h1>${date(f)}
+  <canvas class="route-map" width="640" height="300" role="img" aria-label="Route map from ${f.origin} to ${f.dest}"></canvas>
   <dl>${Object.entries(data)
     .filter(([, v]) => v)
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
     .join("")}</dl>
-  <small>${f.inferred ? "Model identified by registration · " : ""}Local times · Flighty</small>
+  ${f.inferred ? "<small>Model identified by registration</small>" : ""}
   ${group ? '<button class="back" id="related">View ' + count(group.rows.length) + " for this aircraft</button>" : ""}
   <button class="back" id="return">Back to list</button>`,
     selectedGroup,
   );
+  const map = aside.querySelector(".route-map");
+  import("./route-map.js")
+    .then(({ drawRouteMap }) => {
+      if (map.isConnected) drawRouteMap(map, f.origin, f.dest);
+    })
+    .catch(() => map.remove());
   if (group) $("#related").onclick = () => openGroup(group, true);
   $("#return").onclick = () => back();
 }
