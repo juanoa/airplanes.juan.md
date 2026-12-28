@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+      Mi hangar<button id="fleet">Aviones</button> · Diario de vuelos
+    </title>
+  </head>
+  <body>
+    <canvas
+      id="scene"
+      aria-label="Plataforma de estacionamiento de aviones en 3D"
+    ></canvas>
+    <header>
+      <div class="brand">
+        <span><i data-lucide="plane"></i></span>Mi hangar<button id="fleet">
+          Aviones
+        </button>
+      </div>
+      <div class="right">
+        <button id="list"><i data-lucide="list"></i>Mis vuelos</button
+        ><button id="help" aria-label="Ayuda">
+          <i data-lucide="circle-help"></i>
+        </button>
+      </div>
+    </header>
+    <div id="markers"></div>
+    <nav aria-label="Controles de cámara">
+      <button id="minus" aria-label="Alejar">
+        <i data-lucide="minus"></i>
+      </button>
+      <button id="plus" aria-label="Acercar"><i data-lucide="plus"></i></button
+      ><b></b>
+      <button id="left" aria-label="Girar a la izquierda">
+        <i data-lucide="rotate-ccw"></i>
+      </button>
+      <button id="right" aria-label="Girar a la derecha">
+        <i data-lucide="rotate-cw"></i></button
+      ><b></b>
+      <button id="tags" aria-label="Etiquetas" aria-pressed="true">
+        <i data-lucide="tags"></i>
+      </button>
+      <button id="reset" aria-label="Vista inicial">
+        <i data-lucide="scan"></i>
+      </button>
+    </nav>
+    <aside hidden>
+      <button id="close" aria-label="Cerrar"><i data-lucide="x"></i></button>
+      <section></section>
+    </aside>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
