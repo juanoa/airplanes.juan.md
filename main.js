@@ -234,21 +234,35 @@ function cancelTransition() {
 controls.addEventListener("start", cancelTransition);
 
 function view(x, z, azimuth, elevation, width, animate = false) {
-  cancelTransition();
   const target = new T.Vector3(x, 0, z).clamp(bounds.clone().negate(), bounds);
   const zoom = T.MathUtils.clamp(
     (camera.right * 2) / width,
     1,
     controls.maxZoom,
   );
-  if (animate && !reducedMotion.matches) {
+  const duration = animate
+    ? 540 + Math.min(300, controls.target.distanceTo(target) * 2)
+    : 0;
+  moveCameraTo(target, azimuth, elevation, zoom, { duration });
+}
+
+function moveCameraTo(
+  target,
+  azimuth,
+  elevation,
+  zoom,
+  { duration, fromButtons = false },
+) {
+  cancelTransition();
+  if (duration && !reducedMotion.matches) {
     const from = controls.target.clone();
     const angle = controls.getAzimuthalAngle();
     // Take the shortest path even when the orbit crosses ±π.
     const delta = azimuth - angle;
     transition = {
       start: performance.now(),
-      duration: 540 + Math.min(300, from.distanceTo(target) * 2),
+      duration,
+      fromButtons,
       from,
       target,
       angle,
@@ -346,21 +360,25 @@ for (const [id, d] of [
   ["right", -1],
 ]) {
   $("#" + id).onclick = () => {
-    cancelTransition();
-    dirty = true;
-    if (id === "plus" || id === "minus") {
-      camera.zoom = T.MathUtils.clamp(
-        camera.zoom * 1.3 ** d,
-        1,
-        controls.maxZoom,
-      );
-      camera.updateProjectionMatrix();
-    } else
-      camera.position
-        .sub(controls.target)
-        .applyAxisAngle(new T.Vector3(0, 1, 0), (d * Math.PI) / 8)
-        .add(controls.target);
-    controls.update();
+    const pending = transition?.fromButtons ? transition : null;
+    const angle = pending
+      ? pending.angle + pending.turn
+      : controls.getAzimuthalAngle();
+    const zoom = pending?.zoom ?? camera.zoom;
+    const zoomButton = id === "plus" || id === "minus";
+    const nextZoom = T.MathUtils.clamp(
+      zoomButton ? zoom * 1.3 ** d : zoom,
+      controls.minZoom,
+      controls.maxZoom,
+    );
+    if (zoomButton && nextZoom === zoom) return;
+    moveCameraTo(
+      controls.target.clone(),
+      zoomButton ? angle : angle + (d * Math.PI) / 8,
+      controls.getPolarAngle(),
+      nextZoom,
+      { duration: 240, fromButtons: true },
+    );
   };
 }
 const ray = new T.Raycaster();
