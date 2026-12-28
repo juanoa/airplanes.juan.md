@@ -36,7 +36,7 @@ const flights = rawFlights.map((row) =>
 );
 const fleet = buildFleet(flights);
 const stands = layout(fleet);
-$("#fleet").textContent = fleet.length + " aviones";
+$("#fleet").textContent = fleet.length + " aircraft";
 const bounds = new T.Vector3(
   135,
   0,
@@ -89,7 +89,7 @@ const code = (f) =>
     WMT: "W4",
   })[f.airline] || f.airline) + f.number;
 const date = (f) =>
-  new Date(f.date + "T12:00").toLocaleDateString("es-ES", {
+  new Date(f.date + "T12:00").toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -129,22 +129,22 @@ function panel(html, selection = null) {
 function detail(f, back = showList) {
   const group = fleet.find((g) => g.rows.includes(f));
   const data = {
-    Aerolínea: airline(f),
-    Avión: f.aircraft || "Sin identificar",
-    Matrícula: f.tail,
-    Puerta: f.gate,
-    Despegue: f.takeoff,
-    Aterrizaje: f.landing,
+    Airline: airline(f),
+    Aircraft: f.aircraft || "Unknown",
+    Registration: f.tail,
+    Gate: f.gate,
+    Takeoff: f.takeoff,
+    Landing: f.landing,
   };
   panel(
-    `<h2>${code(f)}</h2><h1>${route(f)}</h1>${date(f)}${f.planned ? " · Previsto" : ""}
+    `<h2>${code(f)}</h2><h1>${route(f)}</h1>${date(f)}${f.planned ? " · Planned" : ""}
   <dl>${Object.entries(data)
     .filter(([, v]) => v)
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
     .join("")}</dl>
-  <small>${f.inferred ? "Modelo identificado por matrícula · " : ""}Horas locales · Flighty</small>
-  ${group ? '<button class="back" id="related">Ver ' + count(group.rows.length) + " de este avión</button>" : ""}
-  <button class="back" id="return">Volver a la lista</button>`,
+  <small>${f.inferred ? "Model identified by registration · " : ""}Local times · Flighty</small>
+  ${group ? '<button class="back" id="related">View ' + count(group.rows.length) + " for this aircraft</button>" : ""}
+  <button class="back" id="return">Back to list</button>`,
     selectedGroup,
   );
   if (group) $("#related").onclick = () => openGroup(group, true);
@@ -155,9 +155,9 @@ function renderRows(rows, group) {
     rows
       .map(
         (f) =>
-          `<button class="row"><strong>${route(f)}</strong><span>${code(f)}</span><small>${date(f)}</small><small>${group ? f.tail || "Sin matrícula" : f.planned ? "Previsto" : f.aircraft || "Sin modelo"}</small></button>`,
+          `<button class="row"><strong>${route(f)}</strong><span>${code(f)}</span><small>${date(f)}</small><small>${group ? f.tail || "No registration" : f.planned ? "Planned" : f.aircraft || "Unknown aircraft"}</small></button>`,
       )
-      .join("") || "Sin resultados";
+      .join("") || "No results";
   document.querySelectorAll(".row").forEach(
     (el, i) =>
       (el.onclick = () => {
@@ -174,7 +174,7 @@ function renderRows(rows, group) {
 }
 function showList(query = "") {
   panel(
-    '<h2>Mis vuelos</h2><input placeholder="Vuelo, matrícula, aerolínea o avión" aria-label="Buscar vuelos"><div id="rows"></div>',
+    '<h2>My Flights</h2><input placeholder="Flight, registration, airline or aircraft" aria-label="Search flights"><div id="rows"></div>',
   );
   const input = $("input");
   input.value = query;
@@ -197,7 +197,7 @@ function badge(g) {
 function openGroup(g, locate = false) {
   if (locate) focusGroup(g);
   panel(
-    `<h2>${g.aircraft}</h2><div class="summary">${badge(g)} · ${count(g.rows.length)}</div>${assetInfo(g).adapted ? '<small class="adapted">Representación adaptada</small>' : ""}<div id="rows"></div><button class="back">Ver todos los aviones</button>`,
+    `<h2>${g.aircraft}</h2><div class="summary">${badge(g)} · ${count(g.rows.length)}</div>${assetInfo(g).adapted ? '<small class="adapted">Adapted aircraft model</small>' : ""}<div id="rows"></div><button class="back">View all aircraft</button>`,
     g,
   );
   renderRows(g.rows, g);
@@ -205,7 +205,7 @@ function openGroup(g, locate = false) {
 }
 function showFleet() {
   panel(
-    `<h2>${fleet.length} aviones</h2><button class="back" id="all">Vista de conjunto</button>${fleet.map((g) => `<button class="row group"><strong>${badge(g)}</strong><small>${count(g.rows.length)}</small><small>${g.aircraft}</small></button>`).join("")}`,
+    `<h2>${fleet.length} aircraft</h2><button class="back" id="all">Overview</button>${fleet.map((g) => `<button class="row group"><strong>${badge(g)}</strong><small>${count(g.rows.length)}</small><small>${g.aircraft}</small></button>`).join("")}`,
   );
   $("#all").onclick = () => {
     closePanel();
@@ -219,7 +219,7 @@ $("#fleet").onclick = showFleet;
 $("#list").onclick = () => showList();
 $("#help").onclick = () =>
   panel(
-    `<h2>Explorar el hangar</h2><p>Arrastra para desplazarte. Gira con el botón derecho o con dos dedos. Usa la rueda o pellizca para acercarte.</p><p>Pulsa un avión o su etiqueta para ver todos los vuelos de ese modelo y aerolínea. En Mis vuelos puedes buscar el resto del historial.</p><small>Modelos y texturas de <a href="https://gitlab.com/flightgear/fgdata/-/tree/next/AI/Aircraft">FlightGear</a> · <a href="/flightgear/LICENSE.md">GPL v2</a>. Logotipos de <a href="https://github.com/Jxck-S/airline-logos">Airline Logos</a>. Algunas variantes y pinturas son adaptaciones.</small>`,
+    `<h2>Explore the Hangar</h2><p>Drag to pan. Right-drag or drag with two fingers to rotate. Scroll or pinch to zoom.</p><p>Select an aircraft or its label to see flights for that model and airline. Open My Flights to search your full flight history.</p><small>Models and textures from <a href="https://gitlab.com/flightgear/fgdata/-/tree/next/AI/Aircraft">FlightGear</a> · <a href="/flightgear/LICENSE.md">GPL v2</a>. Logos from <a href="https://github.com/Jxck-S/airline-logos">Airline Logos</a>. Some aircraft variants and liveries have been adapted.</small>`,
   );
 $("#close").onclick = closePanel;
 onkeydown = (e) => {

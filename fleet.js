@@ -12,7 +12,7 @@ const names = {
   GTS: "Transair",
 };
 export const airline = (f) => names[f.airline] || f.airline;
-export const count = (n) => (n === 1 ? "1 vuelo" : n + " vuelos");
+export const count = (n) => `${n} ${n === 1 ? "flight" : "flights"}`;
 export const wide = (model) => /A350|A330|787/.test(model);
 export function buildFleet(flights) {
   const groups = new Map();
