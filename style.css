@@ -206,13 +206,14 @@ em {
   height: 17px;
 }
 aside {
+  --panel-padding: 24px;
   position: fixed;
   right: 24px;
   top: 94px;
   width: min(346px, 92vw);
   max-height: calc(100dvh - 196px);
   overflow: auto;
-  padding: 24px;
+  padding: var(--panel-padding);
   line-height: 1.6;
 }
 #close {
@@ -223,6 +224,50 @@ aside {
 h2 {
   margin: 0 0 16px;
   font-size: 19px;
+}
+.aircraft-photo {
+  margin: 0 0 12px;
+}
+.aircraft-photo-cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-top: calc(-1 * var(--panel-padding));
+  margin-inline: calc(-1 * var(--panel-padding));
+  overflow: hidden;
+  border-radius: 15px 15px 0 0;
+  background: #e8ebef;
+}
+.aircraft-photo-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.aircraft-photo-cover h2 {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 28px var(--panel-padding) 10px;
+  color: white;
+  background: linear-gradient(transparent, black);
+  line-height: 1.25;
+}
+.aircraft-photo-credit {
+  margin-top: 4px;
+  color: #626875;
+  font-size: 11px;
+}
+.aircraft-photo-credit a {
+  color: inherit;
+}
+aside:has(.aircraft-photo) #close {
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  background: #fffffff0;
+}
+aside:has(.aircraft-photo) #close:hover {
+  background: #f1f5fa;
 }
 h1 {
   justify-content: space-between;
@@ -392,8 +437,4 @@ nav {
   height: 21px;
   object-fit: contain;
   grid-row: span 2;
-}
-.adapted {
-  display: block;
-  margin: -10px 0 12px;
 }

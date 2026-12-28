@@ -16,10 +16,11 @@ import {
   X,
   ArrowRight,
 } from "lucide";
-import { aircraft, assetInfo } from "./aircraft";
+import { aircraft } from "./aircraft";
 import { apron } from "./apron";
 import { buildFleet, layout, airline, count } from "./fleet";
 import rawFlights from "./flights.json";
+import aircraftPhotos from "./aircraft-photos.json";
 
 const $ = (s) => document.querySelector(s);
 const flights = rawFlights.map((row) =>
@@ -206,12 +207,37 @@ function showList(query = "") {
 function badge(g) {
   return `<img class="mark" alt="" src="/marks/${g.airline}.png">${airline(g)}`;
 }
+function addAircraftPhoto(g) {
+  const photo = aircraftPhotos[`${g.airline}|${g.aircraft}`];
+  if (!photo) return;
+
+  const title = aside.querySelector("h2");
+  const figure = document.createElement("figure");
+  figure.className = "aircraft-photo";
+  figure.innerHTML = `
+    <div class="aircraft-photo-cover"><img></div>
+    <figcaption class="aircraft-photo-credit"><a></a> · <a></a></figcaption>`;
+
+  const [credit, license] = figure.querySelectorAll("a");
+  credit.href = photo.source;
+  credit.textContent = photo.author;
+  license.href = photo.licenseUrl;
+  license.textContent = photo.license;
+
+  title.replaceWith(figure);
+  figure.firstElementChild.append(title);
+  const image = figure.querySelector("img");
+  image.alt = `${airline(g)} ${g.aircraft}`;
+  image.addEventListener("error", () => figure.replaceWith(title), { once: true });
+  image.src = `/aircraft-photos/${photo.file}`;
+}
 function openGroup(g, locate = false) {
   if (locate) focusGroup(g);
   panel(
-    `<h2>${g.aircraft}</h2><div class="summary">${badge(g)} · ${count(g.rows.length)}</div>${assetInfo(g).adapted ? '<small class="adapted">Adapted aircraft model</small>' : ""}<div id="rows"></div><button class="back">View all aircraft</button>`,
+    `<h2>${g.aircraft}</h2><div class="summary">${badge(g)} · ${count(g.rows.length)}</div><div id="rows"></div><button class="back">View all aircraft</button>`,
     g,
   );
+  addAircraftPhoto(g);
   renderRows(g.rows, g);
   $(".back").onclick = showFleet;
 }
