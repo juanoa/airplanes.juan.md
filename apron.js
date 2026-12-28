@@ -1,81 +1,144 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-export function apron(scene, stands, renderer) {
+function surface(width, height) {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 4096;
-  const c = canvas.getContext("2d");
-  const span = Math.max(384, ...stands.map(([, z]) => Math.abs(z) * 2 + 142));
-  c.scale(4096 / span, 4096 / span);
-  c.translate(span / 2, span / 2);
+  canvas.width = width;
+  canvas.height = height;
+  return canvas.getContext("2d");
+}
+
+function line(c, color, w, ...pts) {
+  c.strokeStyle = color;
+  c.lineWidth = w;
+  c.beginPath();
+  for (let i = 0; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+  c.stroke();
+}
+
+export function apron(scene, stands, renderer) {
   let seed = 21;
   function rand() {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   }
-  for (let x = -span / 2; x < span / 2; x += 6)
-    for (let y = -span / 2; y < span / 2; y += 6) {
-      let v = Math.floor(184 + rand() * 12);
-      c.fillStyle = "rgb(" + v + "," + v + "," + (v - 3) + ")";
-      c.fillRect(x, y, 6, 6);
-      c.strokeStyle = "#59585580";
-      c.lineWidth = 0.055;
-      c.strokeRect(x, y, 6, 6);
-      c.strokeStyle = "#ffffff60";
-      c.lineWidth = 0.036;
-      c.strokeRect(x + 0.06, y + 0.06, 5.88, 5.88);
+  function texture(c, grain = false) {
+    if (grain) {
+      const { width, height } = c.canvas;
+      const data = c.getImageData(0, 0, width, height);
+      for (let i = 0; i < data.data.length; i += 4) {
+        const n = (rand() + rand() - 1) * 21;
+        for (let j = 0; j < 3; j++) data.data[i + j] += n;
+      }
+      c.putImageData(data, 0, 0);
     }
+    const map = new T.CanvasTexture(c.canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    return map;
+  }
+
+  const groundPlane = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  function slab(material, y, z, width, depth) {
+    const mesh = new T.Mesh(groundPlane, material);
+    mesh.position.set(0, y, z);
+    mesh.scale.set(width, 1, depth);
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    return mesh;
+  }
+
+  const concreteSpan = 96;
+  const concrete = surface(1024, 1024);
+  concrete.scale(1024 / concreteSpan, 1024 / concreteSpan);
+  for (let x = 0; x < concreteSpan; x += 6)
+    for (let z = 0; z < concreteSpan; z += 6) {
+      const v = Math.floor(184 + rand() * 12);
+      concrete.fillStyle = `rgb(${v},${v},${v - 3})`;
+      concrete.fillRect(x, z, 6, 6);
+      concrete.strokeStyle = "#ffffff60";
+      concrete.lineWidth = 0.036;
+      concrete.strokeRect(x + 0.06, z + 0.06, 5.88, 5.88);
+    }
+  for (let i = 0; i <= concreteSpan; i += 6) {
+    line(concrete, "#59585580", 0.055, i, 0, i, concreteSpan);
+    line(concrete, "#59585580", 0.055, 0, i, concreteSpan, i);
+  }
+  const pavement = texture(concrete, true);
+  pavement.wrapS = pavement.wrapT = T.RepeatWrapping;
+  const floor = slab(new T.MeshStandardMaterial({ map: pavement }), 0, 0, 1, 1);
+
   const white = "#fbfaf3",
     yellow = "#ffbd13",
     black = "#383939";
-  function line(color, w, ...pts) {
-    c.strokeStyle = color;
-    c.lineWidth = w;
-    c.beginPath();
-    for (let i = 0; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
-    c.stroke();
+  const roadSpan = 24;
+  const road = surface(256, 96);
+  road.scale(256 / roadSpan, 96 / 8);
+  road.translate(0, 4);
+  road.fillStyle = "#777b7b";
+  road.fillRect(0, -4, roadSpan, 8);
+  for (const z of [-3.6, 3.6]) line(road, white, 0.16, 0, z, roadSpan, z);
+  road.setLineDash([2, 2]);
+  line(road, white, 0.13, 0, 0, roadSpan, 0);
+  road.setLineDash([]);
+  for (const d of [-1, 1]) {
+    road.save();
+    road.translate(roadSpan / 2, d * 1.8);
+    road.scale(d, d);
+    line(road, white, 0.21, -2, 0, 2, 0, 1, -0.65);
+    line(road, white, 0.21, 2, 0, 1, 0.65);
+    road.restore();
   }
+  const asphalt = texture(road, true);
+  asphalt.wrapS = T.RepeatWrapping;
+  const roadMaterial = new T.MeshStandardMaterial({ map: asphalt });
+  const taxiWidth = 0.8;
+  const taxiLine = surface(1, 64);
+  taxiLine.scale(1, 64 / taxiWidth);
+  taxiLine.translate(0, taxiWidth / 2);
+  line(taxiLine, black, 0.48, 0, 0, 1, 0);
+  line(taxiLine, yellow, 0.29, 0, 0, 1, 0);
+  const taxiMaterial = new T.MeshStandardMaterial({
+    map: texture(taxiLine),
+    transparent: true,
+    depthWrite: false,
+  });
+  const strips = [];
+
+  // Only the parking markings and contact shadows belong to the fleet layout.
+  const c = surface(4096, 4096);
+  const span = Math.max(
+    384,
+    ...stands.map(
+      ([x, z, scale]) => 2 * (Math.max(Math.abs(x), Math.abs(z)) + 32 * scale),
+    ),
+  );
+  c.scale(c.canvas.width / span, c.canvas.height / span);
+  c.translate(span / 2, span / 2);
   function taxi(...pts) {
-    line(black, 0.48, ...pts);
-    line(yellow, 0.29, ...pts);
+    line(c, black, 0.48, ...pts);
+    line(c, yellow, 0.29, ...pts);
   }
-  function road() {
-    c.fillStyle = "#777b7b";
-    c.fillRect(-span / 2, -4, span, 8);
-    for (let i of [-3.6, 3.6]) line(white, 0.16, -span / 2, i, span / 2, i);
-    c.setLineDash([2, 2]);
-    line(white, 0.13, -span / 2, 0, span / 2, 0);
-    c.setLineDash([]);
-    for (let x = -span / 2; x < span / 2; x += 24)
-      for (let d of [-1, 1]) {
-        c.save();
-        c.translate(x, d * 1.8);
-        c.scale(d, d);
-        line(white, 0.21, -2, 0, 2, 0, 1, -0.65);
-        line(white, 0.21, 2, 0, 1, 0.65);
-        c.restore();
-      }
-  }
+
   const rows = new Set();
   for (const [i, [x, z, scale]] of stands.entries()) {
     if (!rows.has(z)) {
       rows.add(z);
-      c.save();
-      c.translate(0, z - 26.5 * scale);
-      road();
-      c.restore();
-      taxi(-span / 2, z + 29 * scale, span / 2, z + 29 * scale);
+      strips.push(
+        slab(roadMaterial, 0.012, z - 26.5 * scale, 1, 8),
+        slab(taxiMaterial, 0.012, z + 29 * scale, 1, taxiWidth),
+      );
     }
     c.save();
     c.translate(x, z);
     c.scale(scale, scale);
-    line(white, 0.22, -20, 17, -20, -22, 20, -22, 20, 17);
-    line("#c74b37", 0.18, -19.7, 17, -19.7, -21.7, 19.7, -21.7, 19.7, 17);
+    line(c, white, 0.22, -20, 17, -20, -22, 20, -22, 20, 17);
+    line(c, "#c74b37", 0.18, -19.7, 17, -19.7, -21.7, 19.7, -21.7, 19.7, 17);
     for (let d of [-1, 1]) {
       c.save();
       c.scale(d, 1);
-      line(white, 0.18, 4, 19, 10, 19, 10, 11, 19.8, 11);
-      for (let k = 0; k < 8; k++) line(white, 0.13, 11 + k, 11, 10 + k, 12);
+      line(c, white, 0.18, 4, 19, 10, 19, 10, 11, 19.8, 11);
+      for (let k = 0; k < 8; k++) line(c, white, 0.13, 11 + k, 11, 10 + k, 12);
       c.restore();
     }
     taxi(0, -20, 0, 29);
@@ -107,25 +170,17 @@ export function apron(scene, stands, renderer) {
       c.restore();
     }
   }
-  const data = c.getImageData(0, 0, 4096, 4096);
-  for (let i = 0; i < data.data.length; i += 4) {
-    let n = (rand() + rand() - 1) * 21;
-    for (let j = 0; j < 3; j++) data.data[i + j] += n;
-  }
-  c.putImageData(data, 0, 0);
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  map.repeat.setScalar(3000 / span);
-  map.offset.setScalar((1 - map.repeat.x) / 2);
-  map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
-  const floor = new T.Mesh(
-    new T.PlaneGeometry(3000, 3000),
-    new T.MeshStandardMaterial({ map }),
+  slab(
+    new T.MeshStandardMaterial({
+      map: texture(c),
+      transparent: true,
+      depthWrite: false,
+    }),
+    0.036,
+    0,
+    span,
+    span,
   );
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  scene.add(floor);
   const pieces = {};
   function part(g, color, x, y, z) {
     g.translate(x, y, z);
@@ -196,4 +251,13 @@ export function apron(scene, stands, renderer) {
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
   }
+
+  return function resizeGround(radius) {
+    // Keep an even number of tiles so resizing never shifts their world alignment.
+    const width = Math.ceil(radius / concreteSpan) * concreteSpan * 2;
+    floor.scale.set(width, 1, width);
+    pavement.repeat.setScalar(width / concreteSpan);
+    asphalt.repeat.x = width / roadSpan;
+    for (const strip of strips) strip.scale.x = width;
+  };
 }

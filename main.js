@@ -62,8 +62,9 @@ sun.shadow.bias = -0.00015;
 sun.shadow.normalBias = 0.035;
 sun.shadow.radius = 3;
 scene.add(sun, new T.HemisphereLight(0xe9f3ff, 0xd4cbbd, 1.52));
-apron(scene, stands, renderer);
+const resizeGround = apron(scene, stands, renderer);
 const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 2400);
+let orbitDistance = 900;
 const controls = new MapControls(camera, canvas);
 controls.minPolarAngle = 0.12;
 controls.maxPolarAngle = 1.38;
@@ -285,7 +286,7 @@ function moveCameraTo(
 }
 function setCamera(azimuth, elevation, zoom) {
   camera.position
-    .setFromSphericalCoords(900, elevation, azimuth)
+    .setFromSphericalCoords(orbitDistance, elevation, azimuth)
     .add(controls.target);
   camera.zoom = zoom;
   camera.updateProjectionMatrix();
@@ -342,6 +343,14 @@ function resize() {
     top: w / 2 / a,
     bottom: -w / 2 / a,
   });
+  // At maximum tilt and minimum zoom, the ground spans beyond the frustum height.
+  const maxTilt = controls.maxPolarAngle;
+  const depth = camera.top * Math.tan(maxTilt);
+  orbitDistance = Math.max(900, depth + 100);
+  camera.far = Math.max(2400, orbitDistance + depth + 100);
+  resizeGround(
+    bounds.length() + Math.hypot(camera.right, camera.top / Math.cos(maxTilt)),
+  );
   controls.maxZoom = w / Math.max(24, 19 * a);
   reset();
 }
