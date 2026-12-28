@@ -6,9 +6,9 @@ Select **Aircrafts** to see the full fleet or jump to a model. Select an aircraf
 
 ## Flight data
 
-Regenerate the flight history with `python3 import.py /path/to/FlightyExport.csv`. The importer skips cancelled flights and omits booking details, seats and notes. The JSON file and production build contain personal travel information. Review the data before publishing.
+Regenerate the flight history with `python3 import.py /path/to/FlightyExport.csv`. The importer skips cancelled flights and flights dated after the import day. It omits booking details, seats and notes. The JSON file and production build contain personal travel information. Review the data before publishing.
 
-The cutoff date in `fleet.js` matches the 28 December 2026 export. The fleet groups flights by marketing airline and Flighty aircraft model. Five flights after the cutoff and flight IB3879, whose model is unknown, appear only in Flights. Four aircraft with missing model data were identified as CRJ1000s using the registration records for [EC-LJS and EC-LJT](https://rzjets.net/aircraft/?frstatus=3&parentid=125&typeid=338), [EC-MLC](https://www.planespotters.net/airframe/bombardier-crj-1000-ec-mlc-iberia-regional/e5ovdg) and [EC-MXA](https://www.planespotters.net/airframe/bombardier-crj-1000-ec-mxa-iberia-regional/ek7wz1).
+The fleet groups flights by marketing airline and Flighty aircraft model. Flight IB3879, whose model is unknown, appears only in Flights. Four aircraft with missing model data were identified as CRJ1000s using the registration records for [EC-LJS and EC-LJT](https://rzjets.net/aircraft/?frstatus=3&parentid=125&typeid=338), [EC-MLC](https://www.planespotters.net/airframe/bombardier-crj-1000-ec-mlc-iberia-regional/e5ovdg) and [EC-MXA](https://www.planespotters.net/airframe/bombardier-crj-1000-ec-mxa-iberia-regional/ek7wz1).
 
 With the development server running, run `npx playwright install chromium` and `APP_URL=http://localhost:5173 npm test`. Adjust the port as needed. The test counts match the 28 December 2026 CSV export.
 

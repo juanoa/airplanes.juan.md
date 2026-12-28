@@ -6,7 +6,8 @@ const flights = JSON.parse(readFileSync("flights.json"));
 const fleet = buildFleet(flights);
 assert.equal(fleet.length, 20);
 assert.equal(new Set(fleet.flatMap((g) => g.rows)).size, 78);
-assert.equal(flights.filter((f) => f.planned).length, 5);
+assert.equal(flights.length, 79);
+assert.ok(flights.every((f) => f.date <= "2026-12-28"));
 assert.equal(fleet.find((g) => g.aircraft.includes("CRJ")).rows.length, 6);
 for (const group of fleet) {
   assert.deepEqual(
@@ -14,7 +15,6 @@ for (const group of fleet) {
     flights
       .filter(
         (f) =>
-          !f.planned &&
           group.airline === f.airline &&
           group.aircraft === f.aircraft,
       )
@@ -88,7 +88,7 @@ try {
   assert.equal(await page.locator(".row").count(), 17);
   await page.click("#close");
   await page.getByRole("button", { name: "Flights", exact: true }).click();
-  assert.equal(await page.locator(".row").count(), 84);
+  assert.equal(await page.locator(".row").count(), flights.length);
   const tp93 = page.locator(".row").filter({ hasText: "TP93" });
   const codeBox = await tp93.locator("span").boundingBox();
   const modelBox = await tp93.locator("small").last().boundingBox();

@@ -14,6 +14,13 @@ canvas {
   display: block;
   cursor: grab;
 }
+.label,
+header > *,
+nav,
+#camera-settings,
+aside {
+  touch-action: pan-y;
+}
 button,
 nav,
 aside,

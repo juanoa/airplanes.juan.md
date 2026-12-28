@@ -17,10 +17,6 @@ export const wide = (model) => /A350|A330|787/.test(model);
 export function buildFleet(flights) {
   const groups = new Map();
   for (const f of flights) {
-    if (f.date > "2026-12-28") {
-      f.planned = true;
-      continue;
-    }
     if (!f.aircraft && ["ECLJS", "ECLJT", "ECMLC", "ECMXA"].includes(f.tail)) {
       f.aircraft = "Bombardier CRJ1000";
       f.inferred = true;

@@ -65,6 +65,20 @@ const resizeGround = apron(scene, stands, renderer);
 const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 2400);
 let orbitDistance = 900;
 const controls = new MapControls(camera, canvas);
+const interfaceSurfaces = ".label, header > *, nav, aside";
+function preventInterfaceZoom(e) {
+  if (e.type === "wheel" && !e.ctrlKey) return;
+  const surface = e.target.closest?.(interfaceSurfaces);
+  // Safari's gesture event can target the document instead of the hovered control.
+  const underGesture =
+    !surface && Number.isFinite(e.clientX) && Number.isFinite(e.clientY)
+      ? document.elementFromPoint(e.clientX, e.clientY)?.closest(interfaceSurfaces)
+      : null;
+  if (surface || underGesture) e.preventDefault();
+}
+for (const type of ["wheel", "gesturestart", "gesturechange"]) {
+  document.addEventListener(type, preventInterfaceZoom, { passive: false });
+}
 controls.minPolarAngle = 0.12;
 controls.maxPolarAngle = 1.38;
 controls.enableDamping = true;
@@ -135,7 +149,7 @@ function detail(f, back = showList) {
     Landing: f.landing,
   };
   panel(
-    `<h2>${code(f)}</h2><h1>${route(f)}</h1>${date(f)}${f.planned ? " · Planned" : ""}
+    `<h2>${code(f)}</h2><h1>${route(f)}</h1>${date(f)}
   <dl>${Object.entries(data)
     .filter(([, v]) => v)
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
@@ -153,7 +167,7 @@ function renderRows(rows, group) {
     rows
       .map(
         (f) =>
-          `<button class="row"><strong>${route(f)}</strong><span>${code(f)}</span><small>${date(f)}</small><small>${group ? f.tail || "No registration" : f.planned ? "Planned" : f.aircraft || "Unknown aircraft"}</small></button>`,
+          `<button class="row"><strong>${route(f)}</strong><span>${code(f)}</span><small>${date(f)}</small><small>${group ? f.tail || "No registration" : f.aircraft || "Unknown aircraft"}</small></button>`,
       )
       .join("") || "No results";
   document.querySelectorAll(".row").forEach(

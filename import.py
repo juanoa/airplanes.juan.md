@@ -1,10 +1,12 @@
 """Generate a local flight index from a Flighty CSV, omitting private fields."""
 import csv, json, sys
+from datetime import date
 from pathlib import Path
+today = date.today().isoformat()
 with open(sys.argv[1], encoding='utf-8-sig', newline='') as source:
     flights = []
     for row in csv.DictReader(source):
-        if row['Canceled'].lower() == 'true':
+        if row['Canceled'].lower() == 'true' or row['Date'] > today:
             continue
         flights.append(dict(date=row['Date'], airline=row['Airline'], number=row['Flight'],
             origin=row['From'], dest=row['Diverted To'] or row['To'], aircraft=row['Aircraft Type Name'],
