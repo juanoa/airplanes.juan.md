@@ -407,8 +407,8 @@ const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 const root = document.documentElement;
 const lightingColors = [
   [sun.color, new T.Color(0xfff4e3), new T.Color(0xb5ceff)],
-  [sky.color, new T.Color(0xe9f3ff), new T.Color(0x829edb)],
-  [sky.groundColor, new T.Color(0xd4cbbd), new T.Color(0x686b95)],
+  [sky.color, new T.Color(0xe9f3ff), new T.Color(0x9ab5eb)],
+  [sky.groundColor, new T.Color(0xd4cbbd), new T.Color(0x8089aa)],
 ];
 let themeTime = systemTheme.matches ? themeDuration : 0;
 let themeFade = null;
@@ -419,7 +419,7 @@ function applyLighting(time) {
   for (const [color, day, night] of lightingColors)
     color.lerpColors(day, night, t);
   sun.intensity = T.MathUtils.lerp(2.1, 0.44, t);
-  sky.intensity = T.MathUtils.lerp(1.52, 0.42, t);
+  sky.intensity = T.MathUtils.lerp(1.52, 0.86, t);
   lampPower.value = t;
   const visible = time > 0;
   if (visible !== nightLights.visible) {
