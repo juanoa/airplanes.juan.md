@@ -1,6 +1,6 @@
 # My Hangar
 
-A local prototype built with Vite and Three.js. Run `npm ci` to install dependencies and `npm run dev` to start the development server. Run `npm run build` to create a production build.
+A local prototype built with Vite and Three.js. Run `pnpm install --frozen-lockfile` to install dependencies and `pnpm dev` to start the development server. Run `pnpm build` to create a production build.
 
 Select **Aircrafts** to see the full fleet or jump to a model. Select an aircraft to see its flights, then select a route to see its registration and flight times. Aircraft labels disappear when you zoom out.
 
@@ -10,7 +10,7 @@ Regenerate the flight history with `python3 import.py /path/to/FlightyExport.csv
 
 The fleet groups flights by marketing airline and Flighty aircraft model. Flight IB3879, whose model is unknown, appears only in Flights. Four aircraft with missing model data were identified as CRJ1000s using the registration records for [EC-LJS and EC-LJT](https://rzjets.net/aircraft/?frstatus=3&parentid=125&typeid=338), [EC-MLC](https://www.planespotters.net/airframe/bombardier-crj-1000-ec-mlc-iberia-regional/e5ovdg) and [EC-MXA](https://www.planespotters.net/airframe/bombardier-crj-1000-ec-mxa-iberia-regional/ek7wz1).
 
-With the development server running, run `npx playwright install chromium` and `APP_URL=http://localhost:5173 npm test`. Adjust the port as needed. The test counts match the 28 December 2026 CSV export.
+With the development server running, run `pnpm exec playwright install chromium` and `APP_URL=http://localhost:5173 pnpm test`. Adjust the port as needed. The test counts match the 28 December 2026 CSV export.
 
 The flight detail maps use public-domain land geometry from [Natural Earth](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/) and airport coordinates from [OurAirports](https://ourairports.com/data/). The map data ships with the site.
 
