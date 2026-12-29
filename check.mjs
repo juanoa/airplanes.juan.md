@@ -78,7 +78,7 @@ try {
   assert.equal(await page.locator(".label").count(), 20);
   const settled = () => page.waitForSelector("#scene:not([data-moving])");
   const settings = page.getByRole("button", { name: "Settings", exact: true });
-  const tags = page.getByRole("checkbox", { name: "Aircraft labels" });
+  const tags = page.getByRole("switch", { name: "Aircraft labels" });
   const label = page.locator(".label:visible").first();
   const selectedLabel = await label.textContent();
   await label.click();
