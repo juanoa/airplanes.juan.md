@@ -1,3 +1,4 @@
+import { applyLivery } from "./liveries";
 import { aircraftLights } from "./lighting";
 import * as T from "three";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
@@ -111,13 +112,18 @@ export function assetInfo(g) {
 // Markings projected onto both sides of the aircraft.
 // Values are in metres relative to the centre of each FlightGear mesh.
 const decals = {
-  787: [14, 7.12, 12.8, 1.74, -26, 12.5, 8, 7],
-  738: [8, 4.76, 8.4, 1.04, -16.3, 9.3, 5.9, 5.3],
-  A350: [14, 7.57, 15, 2.38, -27.1, 12.25, 5.35, 5.35],
   ERJ145: [5.69, 2.79, 7.54, 1.12, -12.48, 5.21, 1.83, 0.54],
   A320: [5.8, 4.5, 12, 2.54, -14.9, 8.72, 2.94, 1.0],
 };
 async function decorate(mat, type, id) {
+  if (id === "CES" || id === "CSH") {
+    const eastern = type === "A350";
+    const [title, bird] = await Promise.all([
+      loadTexture("/marks/" + id + "-full.png"),
+      eastern ? loadTexture("/marks/CES.png") : null,
+    ]);
+    return applyLivery(mat, type, title, bird);
+  }
   const transair = id === "GTS";
   const [title, mark, volotea, registration] = await Promise.all([
     loadTexture(transair ? "/marks/GTS-title.svg" : "/marks/" + id + "-full.png"),
@@ -158,23 +164,13 @@ async function decorate(mat, type, id) {
   ${transair ? "if(pos.x<0.)titleRect.x-=.8;" : ""}
   vec4 letters=decal(wordmark,titleRect);
   vec4 tail=decal(tailMark,vec4(${[tx, ty, tw, th]}));
-  if(x < ${type === "A350" || type === "787" ? "3.05" : type === "ERJ145" ? "1.21" : "2.07"}){
+  if(x < ${type === "ERJ145" ? "1.21" : "2.07"}){
     ${
       id === "FPY"
         ? `
      if(y>1.7)c*=vec3(1.05,.006,.029);
      letters.rgb=vec3(1.);
      tail.rgb=vec3(1.);
-    `
-        : ""
-    }
-    ${
-      id === "CSH"
-        ? `
-     if(y>${type === "787" ? "8." : "5.8"} && z< -10.){
-       c=vec3(.76,.002,.036);
-       tail.rgb=vec3(1.);
-     }
     `
         : ""
     }
