@@ -26,14 +26,16 @@
   transition:
     opacity 150ms ease,
     transform 180ms cubic-bezier(0.25, 1, 0.5, 1),
-    visibility 180ms;
+    visibility 180ms,
+    var(--theme-transition, background-color 0s);
 }
 aside.animate {
   transform-origin: var(--trigger-x, 80%) top;
   transition:
     opacity 160ms ease,
     transform 220ms cubic-bezier(0.25, 1, 0.5, 1),
-    visibility 220ms;
+    visibility 220ms,
+    var(--theme-transition, background-color 0s);
 }
 aside[inert],
 #camera-settings[inert] {
@@ -64,5 +66,34 @@ aside.animate[inert] {
 @media (max-width: 650px) {
   aside.animate {
     transform-origin: bottom center;
+  }
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+@theme {
+  --color-surface: #fff;
+  --color-divider: #eee;
+  --color-outline: #ddd;
+  --color-tint: #edf3ff;
+}
+:root.dark {
+  color-scheme: dark;
+  --color-surface: #172131;
+  --color-divider: #344155;
+  --color-outline: #48566c;
+  --color-tint: #23395a;
+  --color-hover: #29374c;
+  --color-muted: #b2bfd2;
+  --color-accent: #8cbcff;
+  --shadow-panel: 0 0 0 1px #ffffff20, 0 6px 22px #02061766;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-changing {
+    --theme-transition: background-color 150ms linear, color 150ms linear,
+      border-color 150ms linear, box-shadow 150ms linear;
+  }
+  .theme-changing :where(body, header *, nav, nav *, aside, aside *, .label, .label *, .label::before, .label::after) {
+    transition: var(--theme-transition);
   }
 }

@@ -1,3 +1,4 @@
+import { aircraftLights } from "./lighting";
 import * as T from "three";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -224,7 +225,7 @@ async function decorate(mat, type, id) {
       );
   };
 }
-export async function aircraft(g) {
+export async function aircraft(g, scale) {
   const { type, paint } = assetInfo(g);
   const neo = g.aircraft.endsWith("neo") && type !== "339";
   const key = type + (neo ? "neo" : "");
@@ -255,5 +256,6 @@ export async function aircraft(g) {
   mesh.castShadow = mesh.receiveShadow = true;
   if (type === "CR9") mesh.scale.set(1.07, 1.03, 1.076);
   group.add(mesh);
+  group.userData.navLights = aircraftLights(mesh, type, scale);
   return group;
 }

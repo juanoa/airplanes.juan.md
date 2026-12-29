@@ -1,3 +1,4 @@
+import { standLights, vehicleLights } from "./lighting";
 import { lane, roadCenter, roadEnd, traffic } from "./traffic.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -240,6 +241,9 @@ export function apron(scene, stands, renderer) {
       );
     }
   }
+  const simulation = traffic(stands);
+  const { group: nightLights, update: updateLights } = vehicleLights(simulation.cars);
+  standLights(stands, part, nightLights);
   for (const [color, geos] of Object.entries(pieces)) {
     const mesh = new T.Mesh(
       mergeGeometries(geos),
@@ -251,7 +255,6 @@ export function apron(scene, stands, renderer) {
 
   // The apron shadow map is baked once. Give the moving fleet its own
   // soft contact shadow and share one instance buffer per material.
-  const simulation = traffic(stands);
   pieces = {};
   truck(0, 0);
   const shadow = surface(64, 64);
@@ -284,13 +287,16 @@ export function apron(scene, stands, renderer) {
   for (const [color, geos] of Object.entries(pieces))
     batch(mergeGeometries(geos), new T.MeshStandardMaterial({ color }));
 
-  const pose = new T.Matrix4();
+  scene.add(nightLights);
+  const poses = simulation.cars.map(() => new T.Matrix4());
   function updateTraffic(seconds) {
     simulation.update(seconds);
     simulation.cars.forEach(({ x, z, angle }, i) => {
+      const pose = poses[i];
       pose.makeRotationY(angle).setPosition(x, 0.05, z);
       for (const mesh of batches) mesh.setMatrixAt(i, pose);
     });
+    if (nightLights.visible) updateLights(seconds, poses);
     for (const mesh of batches) mesh.instanceMatrix.needsUpdate = true;
   }
   updateTraffic(0);
@@ -302,5 +308,5 @@ export function apron(scene, stands, renderer) {
     pavement.repeat.setScalar(width / concreteSpan);
     for (const strip of strips) strip.scale.x = width;
   }
-  return { resizeGround, updateTraffic };
+  return { resizeGround, updateTraffic, nightLights, refreshLights: () => updateLights(0, poses) };
 }

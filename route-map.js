@@ -11,7 +11,7 @@ for (const polygon of land) {
   }
 }
 
-export function drawRouteMap(canvas, origin, destination) {
+export function drawRouteMap(canvas, origin, destination, night) {
   const start = airports[origin];
   const end = airports[destination];
   const context = canvas.getContext("2d");
@@ -35,13 +35,13 @@ export function drawRouteMap(canvas, origin, destination) {
   );
   const xScale = scale * longitudeScale;
 
-  context.fillStyle = "#e5edf7";
+  context.fillStyle = night ? "#121e31" : "#e5edf7";
   context.fillRect(0, 0, width, height);
   context.save();
   context.translate(width / 2, height / 2);
   context.scale(xScale, -scale);
   context.translate(-centerLon, -centerLat);
-  context.fillStyle = "#f8f9f5";
+  context.fillStyle = night ? "#35455c" : "#f8f9f5";
   context.translate(-360, 0);
   for (let copy = 0; copy < 3; copy++) {
     context.fill(coastline, "evenodd");
@@ -53,7 +53,7 @@ export function drawRouteMap(canvas, origin, destination) {
   const endX = width - startX;
   const startY = (height + latitudeDelta * scale) / 2;
   const endY = height - startY;
-  const routeColor = "#2563eb";
+  const routeColor = night ? "#70baff" : "#2563eb";
   context.beginPath();
   context.moveTo(startX, startY);
   context.lineTo(endX, endY);

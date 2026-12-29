@@ -35,3 +35,19 @@ Registrations printed on some textures belong to the aircraft used as a referenc
 The logos in the flight details and adapted liveries come from [Jxck-S/airline-logos](https://github.com/Jxck-S/airline-logos). Most icons in `public/marks` come from `radarbox_logos`. WMT and GTS come from `flightaware_logos`. Most files ending in `-full` come from `avcodes_banners`. The GTS banner comes from `fr24_banners`. The marks belong to their respective airlines and identify them in this personal project. The upstream logo repository does not grant a general redistribution licence.
 
 Set `GALLERY=1` when running the tests to save all 20 side views as `/tmp/jet0.jpg` through `/tmp/jet19.jpg`.
+
+## Night lighting
+
+Settings → Display → Dark mode overrides the system theme until the page reloads. Reduced motion freezes traffic and rotating beams. The lighting represents powered aircraft parked with engines off. Position lights and fin illumination stay steady. Engine warning beacons, high-intensity strobes, taxi and landing lights stay off in this scene. The [FAA guidance on aircraft lights](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_3.html) explains the operational distinction.
+
+The [position light colours](https://www.law.cornell.edu/cfr/text/14/25.1385) and [horizontal sectors](https://www.law.cornell.edu/cfr/text/14/25.1387) are red to port, green to starboard (110° each), and white aft (140°). The shader softens the boundaries and retains a dim halo outside the main sector for readability. Coordinates in `lighting.js` are estimates measured on the local meshes. Each visible assembly represents its lamps together.
+
+| Aircraft | Aft white light | Placement references |
+| --- | --- | --- |
+| A319, A320, A321 and neo variants | Tail | [A320 family reference, §2-10-0](https://aircraft.airbus.com/sites/g/files/jlcbta126/files/2024-06/AC_A320_0624.pdf#page=105) |
+| A330-900, A350-900 | Tail | [A330](https://www.aircraft.airbus.com/sites/default/files/2025-12/AC_A330_20251201.pdf#page=164), [A350](https://aircraft.airbus.com/sites/g/files/jlcbta126/files/2025-07/AC_A350_20250715.pdf#page=167) |
+| 737-800, 787-9 | Rear of each wingtip | [737 operations manual](https://toulouse747.com/wp-content/uploads/2018/12/Boeing-B737-700-800-900-Operations-Manual.pdf#page=460), [787 simulator manual](https://qualitywingssim.com/files/ultimate_787_collection/docs/QualityWings%20-%20Ultimate%20787%20Collection%20Users%20Manual.pdf#page=36) |
+| ERJ145 | Tail boom, assuming the non-XR configuration | [Embraer systems summary](https://www.jettairx.com.br/backup/wp-content/uploads/2015/07/LIGHTING_1_1.pdf#page=14) |
+| CRJ1000 | Tail, using the adapted CRJ900 mesh | [NTSB report, figure 27](https://data.ntsb.gov/Docket/Document/docBLOB?FileExtension=pdf&FileName=2-AIR-A+Airplane+Operational+Factors-Human+Performance+Group+Chairman%27s+Factual+Report+v2_Redacted-Rel.pdf&ID=19070415#page=60) |
+
+Service vehicles have two white headlights and two steady red rear lights. The ground projection widens with distance and fades with an approximate inverse-square falloff. The amber roof reflector turns at 75 rpm, within [Toronto Pearson's 60–90 rpm range](https://cdn.torontopearson.com/-/media/project/pearson/content/airport-employees/passes-and-permits/avop/2026/Airport%20Traffic%20Directives%20AVOP%20Requirements%20and%20Administration%202026#page=16). Each vehicle starts at a different phase. The reflected sweep and apparent brightness share the same angle. The beams are rendered on the pavement and do not cast dynamic shadows.
