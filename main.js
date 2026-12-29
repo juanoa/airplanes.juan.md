@@ -128,15 +128,15 @@ function detail(f, back = showList) {
     Landing: f.landing,
   };
   panel(
-    `<h2>${code(f)}</h2><h1>${route(f)}</h1>${date(f)}
-  <canvas class="route-map" width="640" height="300" role="img" aria-label="Route map from ${f.origin} to ${f.dest}"></canvas>
-  <dl>${Object.entries(data)
+    `<h2>${code(f)}</h2><h1 class="flex items-center justify-between text-[36px] font-bold">${route(f)}</h1>${date(f)}
+  <canvas class="route-map pointer-events-none mt-3 h-auto w-full rounded-[10px] bg-[#e5edf7]" width="640" height="300" role="img" aria-label="Route map from ${f.origin} to ${f.dest}"></canvas>
+  <dl class="my-[1em] [&>div]:flex [&>div]:justify-between [&>div]:border-t [&>div]:border-[#eee] [&>div]:py-2.5 [&_dt]:text-muted [&_dd]:font-semibold">${Object.entries(data)
     .filter(([, v]) => v)
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
     .join("")}</dl>
   ${f.inferred ? "<small>Model identified by registration</small>" : ""}
-  ${group ? '<button class="back" id="related">View ' + count(group.rows.length) + " for this aircraft</button>" : ""}
-  <button class="back" id="return">Back to list</button>`,
+  ${group ? '<button class="back mt-[15px] h-[46px] w-full cursor-pointer rounded-[10px] bg-[#edf3ff] p-3 text-accent" id="related">View ' + count(group.rows.length) + " for this aircraft</button>" : ""}
+  <button class="back mt-[15px] h-[46px] w-full cursor-pointer rounded-[10px] border border-[#ddd] bg-white p-3 [&:hover]:bg-hover" id="return">Back to list</button>`,
     selectedGroup,
   );
   const map = aside.querySelector(".route-map");
@@ -153,7 +153,7 @@ function renderRows(rows, group) {
     rows
       .map(
         (f) =>
-          `<button class="row"><strong>${route(f)}</strong><span>${code(f)}</span><small>${date(f)}</small><small>${group ? f.tail || "No registration" : f.aircraft || "Unknown aircraft"}</small></button>`,
+          `<button class="row grid w-full cursor-pointer bg-white grid-cols-[1fr_auto] items-center border-t border-[#eee] px-2 py-2.5 text-right font-semibold [line-height:normal] [&:hover]:bg-hover gap-[9px]"><strong class="flex items-center gap-[5px] font-mono text-[13px] font-medium [&_svg]:w-[15px] [&_svg]:text-[#69717e]">${route(f)}</strong><span class="justify-self-end">${code(f)}</span><small class="text-left">${date(f)}</small><small>${group ? f.tail || "No registration" : f.aircraft || "Unknown aircraft"}</small></button>`,
       )
       .join("") || "No results";
   document.querySelectorAll(".row").forEach(
@@ -172,7 +172,7 @@ function renderRows(rows, group) {
 }
 function showList(query = "") {
   panel(
-    '<h2>Flights</h2><input placeholder="Flight, registration, airline or aircraft" aria-label="Search flights"><div id="rows"></div>',
+    '<h2>Flights</h2><input class="mb-[15px] w-full rounded-[10px] border border-[#ddd] bg-white p-3 placeholder:text-[#757575]" placeholder="Flight, registration, airline or aircraft" aria-label="Search flights"><div id="rows"></div>',
   );
   const input = aside.querySelector("input");
   input.value = query;
@@ -190,7 +190,7 @@ function showList(query = "") {
   input.oninput();
 }
 function badge(g) {
-  return `<img class="mark" alt="" src="/marks/${g.airline}.png">${airline(g)}`;
+  return `<img class="mark row-span-2 size-[21px] object-contain" alt="" src="/marks/${g.airline}.png">${airline(g)}`;
 }
 function addAircraftPhoto(g) {
   const photo = aircraftPhotos[`${g.airline}|${g.aircraft}`];
@@ -198,10 +198,10 @@ function addAircraftPhoto(g) {
 
   const title = aside.querySelector("h2");
   const figure = document.createElement("figure");
-  figure.className = "aircraft-photo";
+  figure.className = "aircraft-photo mb-3";
   figure.innerHTML = `
-    <div class="aircraft-photo-cover"><img></div>
-    <figcaption class="aircraft-photo-credit"><a></a> · <a></a></figcaption>`;
+    <div class="aircraft-photo-cover relative -mx-6 -mt-6 aspect-video overflow-hidden rounded-t-[15px] bg-[#e8ebef] [&_h2]:absolute [&_h2]:inset-x-0 [&_h2]:bottom-0 [&_h2]:mb-0! [&_h2]:bg-linear-to-b [&_h2]:from-transparent [&_h2]:to-black [&_h2]:px-6 [&_h2]:pt-7 [&_h2]:pb-2.5 [&_h2]:leading-tight [&_h2]:text-white"><img class="size-full object-cover"></div>
+    <figcaption class="aircraft-photo-credit mt-1 text-[11px] text-muted"><a></a> · <a></a></figcaption>`;
 
   const [credit, license] = figure.querySelectorAll("a");
   credit.href = photo.source;
@@ -223,7 +223,7 @@ function openGroup(g, locate = false, event) {
   }
   if (locate) focusGroup(g);
   panel(
-    `<h2>${g.aircraft}</h2><div class="summary">${badge(g)} · ${count(g.rows.length)}</div><div id="rows"></div><button class="back">View all aircraft</button>`,
+    `<h2>${g.aircraft}</h2><div class="summary mb-4 flex items-center gap-2">${badge(g)} · ${count(g.rows.length)}</div><div id="rows"></div><button class="back mt-[15px] h-[46px] w-full cursor-pointer rounded-[10px] border border-[#ddd] bg-white p-3 [&:hover]:bg-hover">View all aircraft</button>`,
     g,
   );
   addAircraftPhoto(g);
@@ -232,7 +232,7 @@ function openGroup(g, locate = false, event) {
 }
 function showFleet() {
   panel(
-    `<h2>${fleet.length} ${fleet.length === 1 ? "airplane" : "airplanes"}</h2>${fleet.map((g) => `<button class="row group"><strong>${badge(g)}</strong><small>${count(g.rows.length)}</small><small>${g.aircraft}</small></button>`).join("")}`,
+    `<h2>${fleet.length} ${fleet.length === 1 ? "airplane" : "airplanes"}</h2>${fleet.map((g) => `<button class="row group grid w-full cursor-pointer bg-white grid-cols-[1fr_auto] items-center border-t border-[#eee] px-2 py-2.5 text-right font-semibold [line-height:normal] [&:hover]:bg-hover gap-0.5"><strong class="flex items-center gap-[5px] font-semibold">${badge(g)}</strong><small>${count(g.rows.length)}</small><small class="col-span-full pl-[25px] text-left">${g.aircraft}</small></button>`).join("")}`,
   );
   document
     .querySelectorAll(".group")
@@ -240,7 +240,7 @@ function showFleet() {
 }
 function showHelp() {
   panel(
-    `<h2>Explore the Hangar</h2><p>Drag to pan. Right-drag or drag with two fingers to rotate. Scroll or pinch to zoom.</p><p>Select an aircraft or its label to see flights for that model and airline. Open Flights to search your full flight history.</p><small>Models and textures from <a href="https://gitlab.com/flightgear/fgdata/-/tree/next/AI/Aircraft">FlightGear</a> · <a href="/flightgear/LICENSE.md">GPL v2</a>. Logos from <a href="https://github.com/Jxck-S/airline-logos">Airline Logos</a>. Some aircraft variants and liveries have been adapted.</small>`,
+    `<h2>Explore the Hangar</h2><p>Drag to pan. Right-drag or drag with two fingers to rotate. Scroll or pinch to zoom.</p><p>Select an aircraft or its label to see flights for that model and airline. Open Flights to search your full flight history.</p><small>Models and textures from <a class="text-[#0000ee] visited:text-[#551a8b]" href="https://gitlab.com/flightgear/fgdata/-/tree/next/AI/Aircraft">FlightGear</a> · <a class="text-[#0000ee] visited:text-[#551a8b]" href="/flightgear/LICENSE.md">GPL v2</a>. Logos from <a class="text-[#0000ee] visited:text-[#551a8b]" href="https://github.com/Jxck-S/airline-logos">Airline Logos</a>. Some aircraft variants and liveries have been adapted.</small>`,
   );
 }
 for (const [button, show] of [
@@ -493,8 +493,11 @@ Promise.all(fleet.map(aircraft)).then((models) => {
     scene.add(plane);
     planes.push(plane);
     const el = document.createElement("button");
-    el.className = "label";
-    el.innerHTML = `<div>${badge(f)}<small>${f.aircraft}</small></div><span>${f.rows.length}</span>`;
+    el.className = `label absolute flex h-[51px] touch-pan-y cursor-pointer items-center gap-3 rounded-[11px] bg-white px-2.5 font-semibold tracking-[-0.3px] whitespace-nowrap shadow-panel select-none [&:hover]:bg-hover
+      transform-[translate(-50%,calc(-100%-25px))] max-[651px]:origin-top-left max-[651px]:scale-88
+      before:absolute before:top-full before:left-1/2 before:h-[25px] before:w-0.5 before:-translate-x-1/2 before:bg-white before:shadow-[0_1px_3px_#0002]
+      after:absolute after:top-full after:left-1/2 after:mt-5 after:box-content after:size-2 after:-translate-x-1/2 after:rounded-full after:border-2 after:border-white after:bg-[#2465ee] after:shadow-[0_1px_3px_#0002]`;
+    el.innerHTML = `<div class="grid grid-cols-[22px_auto] items-center gap-x-1.5 gap-y-0.5 text-left">${badge(f)}<small class="text-[11px] font-medium tracking-normal text-muted">${f.aircraft}</small></div><span class="rounded-[7px] bg-[#edf3ff] px-1.5 py-1 font-mono text-[13px] font-medium text-accent">${f.rows.length}</span>`;
     el.title = count(f.rows.length);
     el.onclick = (e) => openGroup(f, true, e);
     $("#markers").append(el);

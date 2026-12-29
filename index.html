@@ -17,21 +17,21 @@
     <meta property="og:image:alt" content="Overhead view of passenger aircraft parked on an airport apron" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body>
+  <body class="overflow-hidden bg-[#c3c4c6] font-sans text-sm text-[#171c24] [line-height:normal] [&_svg]:size-5 [&_svg]:[stroke-width:1.9]">
     <!-- Inline Lucide icons are distributed under /lucide-license.txt. -->
-    <canvas
+    <canvas class="block cursor-grab"
       id="scene"
       aria-label="3D aircraft apron"
     ></canvas>
-    <header>
-      <div class="right">
-        <button id="fleet" aria-controls="panel" aria-expanded="false">
+    <header class="pointer-events-none fixed left-[calc(26px+var(--safe-left))] max-[651px]:left-[calc(6px+var(--safe-left))] top-[calc(24px+var(--safe-top))] z-2 flex justify-end right-[calc(26px+var(--safe-right))] max-[651px]:top-[calc(10px+var(--safe-top))] max-[651px]:right-[calc(6px+var(--safe-right))] max-[651px]:[&_button_svg]:size-4">
+      <div class="pointer-events-auto flex touch-pan-y gap-[9px] max-[651px]:gap-[5px]">
+        <button id="fleet" class="flex h-[46px] cursor-pointer items-center justify-center rounded-[15px] bg-white font-semibold shadow-panel [&:hover]:bg-hover max-[651px]:h-10 max-[651px]:rounded-xl gap-[9px] px-[17px] max-[651px]:gap-1 max-[651px]:px-2 max-[651px]:text-[12px]" aria-controls="panel" aria-expanded="false">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2" />
           </svg>
           Aircrafts
         </button>
-        <button id="list" aria-controls="panel" aria-expanded="false">
+        <button id="list" class="flex h-[46px] cursor-pointer items-center justify-center rounded-[15px] bg-white font-semibold shadow-panel [&:hover]:bg-hover max-[651px]:h-10 max-[651px]:rounded-xl gap-[9px] px-[17px] max-[651px]:gap-1 max-[651px]:px-2 max-[651px]:text-[12px]" aria-controls="panel" aria-expanded="false">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 5h.01" />
             <path d="M3 12h.01" />
@@ -42,7 +42,7 @@
           </svg>
           Flights
         </button>
-        <button id="help" aria-controls="panel" aria-expanded="false" aria-label="Help">
+        <button id="help" class="flex h-[46px] cursor-pointer items-center justify-center rounded-[15px] bg-white font-semibold shadow-panel [&:hover]:bg-hover max-[651px]:h-10 max-[651px]:rounded-xl w-[46px] max-[651px]:w-10" aria-controls="panel" aria-expanded="false" aria-label="Help">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10" />
             <path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" />
@@ -52,52 +52,55 @@
       </div>
     </header>
     <div id="markers"></div>
-    <nav aria-label="Camera controls">
-      <button id="minus" aria-label="Zoom out">
+    <nav class="fixed bottom-[calc(26px+var(--safe-bottom))] left-[calc(50%+(var(--safe-left)-var(--safe-right))/2)] z-4 flex transform-[translateX(-50%)] touch-pan-y items-center gap-[3px] rounded-[15px] bg-white p-1.5 shadow-panel max-[651px]:bottom-[calc(16px+var(--safe-bottom))]
+      *:after:absolute *:after:content-none *:after:bottom-14 *:after:rounded-lg *:after:bg-[#1a2030] *:after:px-2.5 *:after:py-[7px] *:after:text-[12px] *:after:whitespace-nowrap *:after:text-white [&>button:hover:not([aria-expanded=true])]:after:content-[attr(aria-label)]" aria-label="Camera controls">
+      <button id="minus" class="relative flex h-10 bg-white w-[42px] cursor-pointer items-center justify-center rounded-[10px] font-semibold [&:hover]:bg-hover" aria-label="Zoom out">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <path d="M5 12h14" />
         </svg>
       </button>
-      <button id="plus" aria-label="Zoom in">
+      <button id="plus" class="relative flex h-10 bg-white w-[42px] cursor-pointer items-center justify-center rounded-[10px] font-semibold [&:hover]:bg-hover" aria-label="Zoom in">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <path d="M5 12h14" />
           <path d="M12 5v14" />
         </svg>
       </button>
-      <b></b>
-      <button id="left" aria-label="Rotate left">
+      <b class="mx-1 h-5 w-px bg-[#dddfe3]"></b>
+      <button id="left" class="relative flex h-10 bg-white w-[42px] cursor-pointer items-center justify-center rounded-[10px] font-semibold [&:hover]:bg-hover" aria-label="Rotate left">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
           <path d="M3 3v5h5" />
         </svg>
       </button>
-      <button id="right" aria-label="Rotate right">
+      <button id="right" class="relative flex h-10 bg-white w-[42px] cursor-pointer items-center justify-center rounded-[10px] font-semibold [&:hover]:bg-hover" aria-label="Rotate right">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
           <path d="M21 3v5h-5" />
         </svg>
       </button>
-      <b></b>
-      <button id="settings" aria-label="Settings" aria-expanded="false" aria-controls="camera-settings">
+      <b class="mx-1 h-5 w-px bg-[#dddfe3]"></b>
+      <button id="settings" class="relative flex h-10 bg-white w-[42px] cursor-pointer items-center justify-center rounded-[10px] font-semibold [&:hover]:bg-hover aria-expanded:bg-[#eaf1ff] aria-expanded:text-accent" aria-label="Settings" aria-expanded="false" aria-controls="camera-settings">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
           <circle cx="12" cy="12" r="3" />
         </svg>
       </button>
-      <div id="camera-settings" inert>
-        <fieldset>
-          <legend>Display</legend>
-          <label><input id="tags" type="checkbox" checked /> Aircraft labels</label>
+      <div id="camera-settings" class="absolute right-0 bottom-[calc(100%+10px)] max-h-[calc(var(--safe-height)-100px)] w-[220px] touch-pan-y overflow-auto rounded-[15px] bg-white p-2 shadow-panel" inert>
+        <fieldset class="min-w-0 not-first:mt-1.5">
+          <legend class="px-2.5 pt-1.5 pb-0.5 text-[12px] font-semibold text-muted">Display</legend>
+          <label class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 [&:hover]:bg-hover min-h-11"><input class="size-4 accent-accent" id="tags" type="checkbox" checked /> Aircraft labels</label>
         </fieldset>
-        <fieldset>
-          <legend>Views</legend>
-          <button id="reset">Reset</button>
-          <button id="overview">Overview</button>
+        <fieldset class="min-w-0 not-first:mt-1.5">
+          <legend class="px-2.5 pt-1.5 pb-0.5 text-[12px] font-semibold text-muted">Views</legend>
+          <button id="reset" class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 [&:hover]:bg-hover h-[46px] bg-white font-semibold">Reset</button>
+          <button id="overview" class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 [&:hover]:bg-hover h-[46px] bg-white font-semibold">Overview</button>
         </fieldset>
       </div>
     </nav>
-    <aside id="panel" inert>
-      <button id="close" aria-label="Close">
+    <aside class="group/panel fixed top-[calc(94px+var(--safe-top))] right-[calc(24px+var(--safe-right))] z-3 max-h-[calc(var(--safe-height)-196px)] w-[min(346px,var(--safe-width)*0.92)] touch-pan-y overflow-auto overscroll-y-none rounded-[15px] bg-white p-6 leading-[1.6] shadow-panel
+      max-[651px]:top-auto max-[651px]:right-[calc(var(--safe-right)+var(--safe-width)*0.04)] max-[651px]:bottom-[calc(80px+var(--safe-bottom))] max-[651px]:max-h-[calc(var(--safe-height)*0.58)] max-[651px]:[--panel-shift:8px]
+      [&_small]:text-muted [&_small]:text-[smaller] [&_a]:underline [&_p]:my-[1em] [&_h2]:mb-4 [&_h2]:text-[19px] [&_h2]:font-bold" id="panel" inert>
+      <button id="close" class="absolute top-3 right-2.5 flex h-10 w-[42px] cursor-pointer items-center justify-center rounded-[10px] bg-white [&:hover]:bg-hover group-has-[figure]/panel:z-1 group-has-[figure]/panel:size-8 group-has-[figure]/panel:bg-[#fffffff0] group-has-[figure]/panel:[&:hover]:bg-hover" aria-label="Close">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 6 6 18" />
           <path d="m6 6 12 12" />
