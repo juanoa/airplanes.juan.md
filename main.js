@@ -97,8 +97,14 @@ const icon = () => createIcons({ icons: { ArrowRight } });
 const route = (f) => `${f.origin}<i data-lucide="arrow-right"></i>${f.dest}`;
 const aside = $("aside");
 let selectedGroup = null;
-function closePanel() {
-  aside.hidden = true;
+function clearPanelTrigger() {
+  $('header button[aria-expanded="true"]')?.setAttribute("aria-expanded", "false");
+}
+function closePanel(event) {
+  if (aside.inert) return;
+  clearPanelTrigger();
+  aside.classList.toggle("animate", event.detail > 0);
+  aside.inert = true;
   selectedGroup = null;
   updateMarkers();
 }
@@ -106,7 +112,8 @@ function panel(html, selection = null) {
   selectedGroup = selection;
   updateMarkers();
   $("section").innerHTML = html;
-  aside.hidden = false;
+  clearPanelTrigger();
+  aside.inert = false;
   aside.scrollTop = 0;
   icon();
 }
@@ -209,7 +216,11 @@ function addAircraftPhoto(g) {
   image.addEventListener("error", () => figure.replaceWith(title), { once: true });
   image.src = `/aircraft-photos/${photo.file}`;
 }
-function openGroup(g, locate = false) {
+function openGroup(g, locate = false, event) {
+  if (aside.inert) {
+    aside.style.removeProperty("--trigger-x");
+    aside.classList.toggle("animate", event?.detail > 0);
+  }
   if (locate) focusGroup(g);
   panel(
     `<h2>${g.aircraft}</h2><div class="summary">${badge(g)} · ${count(g.rows.length)}</div><div id="rows"></div><button class="back">View all aircraft</button>`,
@@ -227,12 +238,28 @@ function showFleet() {
     .querySelectorAll(".group")
     .forEach((el, i) => (el.onclick = () => openGroup(fleet[i], true)));
 }
-$("#fleet").onclick = showFleet;
-$("#list").onclick = () => showList();
-$("#help").onclick = () =>
+function showHelp() {
   panel(
     `<h2>Explore the Hangar</h2><p>Drag to pan. Right-drag or drag with two fingers to rotate. Scroll or pinch to zoom.</p><p>Select an aircraft or its label to see flights for that model and airline. Open Flights to search your full flight history.</p><small>Models and textures from <a href="https://gitlab.com/flightgear/fgdata/-/tree/next/AI/Aircraft">FlightGear</a> · <a href="/flightgear/LICENSE.md">GPL v2</a>. Logos from <a href="https://github.com/Jxck-S/airline-logos">Airline Logos</a>. Some aircraft variants and liveries have been adapted.</small>`,
   );
+}
+for (const [button, show] of [
+  [$("#fleet"), showFleet],
+  [$("#list"), showList],
+  [$("#help"), showHelp],
+]) {
+  button.onclick = (event) => {
+    if (button.getAttribute("aria-expanded") === "true") return closePanel(event);
+    if (aside.inert) {
+      const trigger = button.getBoundingClientRect();
+      const center = trigger.left + trigger.width / 2;
+      aside.style.setProperty("--trigger-x", center - aside.offsetLeft + "px");
+      aside.classList.toggle("animate", event.detail > 0);
+    }
+    show();
+    button.setAttribute("aria-expanded", "true");
+  };
+}
 $("#close").onclick = closePanel;
 let dirty = true;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -369,11 +396,12 @@ resize();
 const settings = $("#settings");
 const cameraSettings = $("#camera-settings");
 const tags = $("#tags");
-function setSettingsOpen(open) {
-  cameraSettings.hidden = !open;
+function setSettingsOpen(open, event) {
+  cameraSettings.classList.toggle("animate", event.detail > 0);
+  cameraSettings.inert = !open;
   settings.setAttribute("aria-expanded", String(open));
 }
-settings.onclick = () => setSettingsOpen(cameraSettings.hidden);
+settings.onclick = (e) => setSettingsOpen(cameraSettings.inert, e);
 function updateLabelVisibility() {
   $("#markers").hidden = !tags.checked;
 }
@@ -381,29 +409,29 @@ tags.addEventListener("change", updateLabelVisibility);
 updateLabelVisibility();
 document.addEventListener("click", (e) => {
   if (
-    !cameraSettings.hidden &&
+    !cameraSettings.inert &&
     !settings.contains(e.target) &&
     !cameraSettings.contains(e.target)
   )
-    setSettingsOpen(false);
+    setSettingsOpen(false, e);
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if (cameraSettings.hidden) closePanel();
+  if (cameraSettings.inert) closePanel(e);
   else {
-    setSettingsOpen(false);
+    setSettingsOpen(false, e);
     settings.focus();
   }
 });
-$("#reset").onclick = () => {
+$("#reset").onclick = (e) => {
   reset(true);
-  setSettingsOpen(false);
+  setSettingsOpen(false, e);
   settings.focus();
 };
-$("#overview").onclick = () => {
-  closePanel();
+$("#overview").onclick = (e) => {
+  closePanel(e);
   overview();
-  setSettingsOpen(false);
+  setSettingsOpen(false, e);
   settings.focus();
 };
 for (const [id, d] of [
@@ -453,8 +481,8 @@ canvas.onclick = (e) => {
   if (!start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5)
     return;
   const f = pick(e);
-  if (f) openGroup(f, true);
-  else closePanel();
+  if (f) openGroup(f, true, e);
+  else closePanel(e);
 };
 Promise.all(fleet.map(aircraft)).then((models) => {
   models.forEach((plane, i) => {
@@ -468,7 +496,7 @@ Promise.all(fleet.map(aircraft)).then((models) => {
     el.className = "label";
     el.innerHTML = `<div>${badge(f)}<small>${f.aircraft}</small></div><span>${f.rows.length}</span>`;
     el.title = count(f.rows.length);
-    el.onclick = () => openGroup(f, true);
+    el.onclick = (e) => openGroup(f, true, e);
     $("#markers").append(el);
     markers.push(el);
   });

@@ -127,6 +127,45 @@ nav > button:hover:not([aria-expanded="true"]):after {
   overflow: auto;
   padding: 8px;
 }
+#camera-settings.animate {
+  transform-origin: calc(100% - 27px) bottom;
+  transition:
+    opacity 150ms ease,
+    transform 180ms cubic-bezier(0.25, 1, 0.5, 1),
+    visibility 180ms;
+}
+aside.animate {
+  transform-origin: var(--trigger-x, 80%) top;
+  transition:
+    opacity 160ms ease,
+    transform 220ms cubic-bezier(0.25, 1, 0.5, 1),
+    visibility 220ms;
+}
+aside[inert],
+#camera-settings[inert] {
+  visibility: hidden;
+  opacity: 0;
+}
+#camera-settings.animate[inert] {
+  transition-duration: 120ms;
+}
+aside.animate[inert] {
+  transition-duration: 140ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  aside[inert] {
+    transform: translateY(var(--panel-shift, -8px)) scale(0.98);
+  }
+  #camera-settings[inert] {
+    transform: translateY(5px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  aside.animate,
+  #camera-settings.animate {
+    transition-property: opacity, visibility;
+  }
+}
 #camera-settings fieldset {
   min-width: 0;
   margin: 0;
@@ -327,15 +366,13 @@ input:not([type="checkbox"]),
 }
 .row {
   width: 100%;
+  padding-inline: 8px;
   box-shadow: none;
   border-radius: 0;
   height: auto;
   display: grid;
   grid-template-columns: 1fr auto;
   text-align: right;
-}
-#rows > .row {
-  padding-inline: 8px;
 }
 .row > span {
   justify-self: end;
@@ -452,7 +489,11 @@ nav {
     inset: calc(10px + var(--safe-top)) calc(6px + var(--safe-right)) auto
       calc(6px + var(--safe-left));
   }
+  aside.animate {
+    transform-origin: bottom center;
+  }
   aside {
+    --panel-shift: 8px;
     top: auto;
     right: calc(var(--safe-right) + var(--safe-width) * 0.04);
     bottom: calc(80px + var(--safe-bottom));
