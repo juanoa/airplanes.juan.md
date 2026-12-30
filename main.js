@@ -5,6 +5,7 @@ import { aircraft } from "./aircraft";
 import { lampPower, themeProgress, themeDuration } from "./lighting";
 import { apron } from "./apron";
 import { buildFleet, layout, airline, count } from "./fleet";
+import { aircraftSpecs } from "./aircraft-specs";
 import rawFlights from "./flights.json";
 import aircraftPhotos from "./aircraft-photos.json";
 
@@ -278,6 +279,24 @@ function showList(query = "") {
 function badge(g) {
   return `<img class="mark dark:rounded-sm dark:bg-white dark:p-px row-span-2 size-[21px] object-contain" alt="" src="/marks/${g.airline}.png">${airline(g)}`;
 }
+const formatRange = new Intl.NumberFormat("en-GB");
+function renderAircraftSpecs(model) {
+  const specs = aircraftSpecs.get(model);
+  if (!specs) return "";
+
+  const fields = [
+    ["Length", `${specs.length.toFixed(1)} m`],
+    ["Typical seats", specs.seats],
+    ["Advertised range", `${formatRange.format(specs.range)} km`],
+    ["Entry into service", specs.debut],
+  ];
+  return `<dl class="aircraft-specs mb-4 grid grid-cols-2 gap-x-3 gap-y-2 rounded-[10px] border border-divider px-3 py-2.5">
+    ${fields.map(([label, value]) => `<div>
+      <dt class="text-[11px] leading-tight text-muted">${label}</dt>
+      <dd class="font-mono text-[13px] font-medium tabular-nums">${value}</dd>
+    </div>`).join("")}
+  </dl>`;
+}
 function addAircraftPhoto(g) {
   const photo = aircraftPhotos[`${g.airline}|${g.aircraft}`];
   if (!photo) return;
@@ -308,7 +327,7 @@ function openGroup(g, locate = false, event, nested = false) {
     aside.classList.toggle("animate", event?.detail > 0);
   }
   panel(
-    `<h2>${g.aircraft}</h2><div class="summary mb-4 flex items-center gap-2">${badge(g)} · ${count(g.rows.length)}</div><div class="rows"></div><button class="back mt-[15px] h-[46px] w-full cursor-pointer rounded-[10px] border border-outline bg-surface p-3 [&:hover]:bg-hover">View all aircraft</button>`,
+    `<h2>${g.aircraft}</h2><div class="summary mb-4 flex items-center gap-2">${badge(g)} · ${count(g.rows.length)}</div>${renderAircraftSpecs(g.aircraft)}<div class="rows"></div><button class="back mt-[15px] h-[46px] w-full cursor-pointer rounded-[10px] border border-outline bg-surface p-3 [&:hover]:bg-hover">View all aircraft</button>`,
     g,
     nested,
   );

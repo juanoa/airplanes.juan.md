@@ -14,6 +14,15 @@ With the development server running, run `pnpm exec playwright install chromium`
 
 The flight detail maps use public-domain land geometry from [Natural Earth](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/) and airport coordinates from [OurAirports](https://ourairports.com/data/). The map data ships with the site.
 
+## Aircraft specifications
+
+The aircraft sheet uses model-level reference figures. Typical seating and advertised range depend on the manufacturer's reference configuration. The Embraer RJ145 range is for the EP variant flown by [Transair](https://www.flightradar24.com/data/airlines/gts/fleet).
+
+- Airbus technical figures and service years come from the [2024 annual report](https://www.airbus.com/sites/g/files/jlcbta136/files/2025-04/Airbus%2520Annual%2520Report%25202024.pdf#page=36). The [A350 programme timeline](https://www.airbus.com/sites/g/files/jlcbta136/files/2022-04/Airbus-A350-Family-Facts-and-Figures%20April-2022.pdf#page=4) dates the first commercial flight to 2015.
+- Boeing figures come from the [737 NG](https://www.boeing.com/Commercial/737ng) and [787 Dreamliner](https://www.boeing.com/commercial/787) technical tables. The debut years follow [Boeing's 737-800 first delivery announcement](https://boeing.mediaroom.com/1998-04-23-First-Boeing-Next-Generation-737-800-Goes-To-Hapag-Lloyd) and the [New Zealand Civil Aviation Authority report](https://www.aviation.govt.nz/assets/publications/annual-reports/CAA_Ann_Rep_2014.pdf#page=22).
+- CRJ1000 figures come from the [Bombardier brochure](https://mhirj.com/themes/bca/pdf/Bombardier_CRJ_Series_Brochure.pdf#page=18) and the debut year from [Bombardier's Air Nostrum release](https://www.airport-suppliers.com/supplier-press-release/civil-aircraft-manufacturer-12/).
+- ERJ145 figures come from the [Embraer airport planning manual](https://www.embraer.com/media/2q1d040a/erj-emb-145_apm_140.pdf#page=20), [EP specifications](https://www.quicklinkaviation.com/pdf/Embraer_spec_ERJ145_web-EN.pdf#page=2), and [ERJ145 service history](https://www.airport-technology.com/projects/erj145/).
+
 ## Models and logos
 
 The scene uses original AC3D files and textures from [FlightGear AI Aircraft](https://gitlab.com/flightgear/fgdata/-/tree/9f50a03d5a1ccef394feb378b3ac132d9bddefac/AI/Aircraft), licensed under the [GPL v2](public/flightgear/LICENSE.md). The [asset inventory](public/flightgear/sources.json) records the source revision and file paths. The loader in `aircraft.js` transforms the coordinates and applies the adaptations in memory.

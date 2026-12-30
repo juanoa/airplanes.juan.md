@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { themeProgress, themeDuration } from "./lighting.js";
 import { lane, traffic } from "./traffic.js";
 import { buildFleet, layout } from "./fleet.js";
+import { aircraftSpecs } from "./aircraft-specs.js";
 assert.equal(themeDuration, 150);
 assert.deepEqual([0, 30, 75, 120, 150].map(themeProgress), [0, .2, .5, .8, 1]);
 assert.deepEqual([150, 120, 75, 30, 0].map(themeProgress), [1, .8, .5, .2, 0]);
@@ -15,6 +16,7 @@ assert.equal(flights.length, 79);
 assert.ok(flights.every((f) => f.date <= "2026-12-28"));
 assert.equal(fleet.find((g) => g.aircraft.includes("CRJ")).rows.length, 6);
 for (const group of fleet) {
+  assert.ok(aircraftSpecs.has(group.aircraft), `Missing specifications for ${group.aircraft}`);
   assert.deepEqual(
     group.rows,
     flights
@@ -117,6 +119,9 @@ try {
   await settled();
   await page.screenshot({ path: "/tmp/close.jpg" });
   assert.equal(await page.locator("h2").textContent(), "Boeing 737-800");
+  assert.deepEqual(await page.locator(".aircraft-specs dd").allTextContents(), [
+    "39.5 m", "160–180", "5,190 km", "1998",
+  ]);
   assert.equal(await page.locator(".row").count(), 17);
   await close.click();
   await page.click("#fleet");
@@ -183,6 +188,9 @@ try {
   await page.click("#fleet");
   assert.ok(Math.abs((await sheet.boundingBox()).height - 844 * 0.65) < 1);
   await sheet.locator(".group").first().click();
+  assert.deepEqual(await sheet.locator(".aircraft-specs dt").allTextContents(), [
+    "Length", "Typical seats", "Advertised range", "Entry into service",
+  ]);
   await page.waitForFunction(() => {
     const marker = document.querySelector(".label:not([hidden])");
     if (!marker) return false;
