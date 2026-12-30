@@ -3,6 +3,12 @@
 
 @import "tailwindcss";
 
+@layer base {
+  * {
+    scrollbar-width: thin;
+  }
+}
+
 @theme {
   --font-sans: "Inter Variable", sans-serif;
   --font-mono: "IBM Plex Mono", monospace;
@@ -54,7 +60,7 @@ aside.animate[inert] {
 }
 @media (prefers-reduced-motion: no-preference) {
   aside[inert] {
-    transform: translateY(var(--panel-shift, -8px)) scale(0.98);
+    transform: translateY(-8px) scale(0.98);
   }
   #camera-settings[inert] {
     transform: translateY(5px) scale(0.96);
@@ -64,12 +70,6 @@ aside.animate[inert] {
   aside.animate,
   #camera-settings.animate {
     transition-property: opacity, visibility;
-  }
-}
-
-@media (max-width: 650px) {
-  aside.animate {
-    transform-origin: bottom center;
   }
 }
 
@@ -99,5 +99,78 @@ aside.animate[inert] {
   }
   .theme-changing :where(body, header *, nav, nav *, aside, aside *, .label, .label *, .label::before, .label::after) {
     transition: var(--theme-transition);
+  }
+}
+
+@media (width < 651px) {
+  nav:has(+ #panel:not([inert])) {
+    visibility: hidden;
+  }
+  #panel {
+    inset: auto 0 0;
+    width: auto;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+    transition: none;
+  }
+  #panel section {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    border-radius: 20px 20px 0 0;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-panel);
+    transform-origin: top center;
+  }
+  #panel .sheet-content {
+    max-height: 65dvh;
+    overflow: auto;
+    overscroll-behavior: contain none;
+    padding: 24px calc(24px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left));
+  }
+  #panel section[inert] {
+    position: absolute;
+    inset: 0;
+    transform: translateY(calc(-10px * var(--depth))) scaleX(calc(1 - .055 * var(--depth)));
+    filter: brightness(.88);
+  }
+  #panel section.leaving {
+    z-index: 1;
+    filter: none;
+  }
+  #panel .sheet-close {
+    z-index: 2;
+    right: calc(12px + var(--safe-right));
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    box-shadow: 0 1px 5px #0002;
+  }
+  #panel h2 {
+    padding-right: 44px;
+  }
+  #panel input {
+    font-size: 16px;
+  }
+  #panel [data-return],
+  #panel .mobile-hidden {
+    display: none;
+  }
+}
+@media (width < 651px) and (prefers-reduced-motion: no-preference) {
+  #panel {
+    transition: transform 230ms cubic-bezier(.32, .72, 0, 1), visibility 230ms;
+  }
+  #panel[inert] {
+    opacity: 1;
+    transform: translateY(calc(100% + 24px));
+  }
+  #panel section {
+    transition: transform 260ms cubic-bezier(.22, 1, .36, 1), filter 220ms;
   }
 }

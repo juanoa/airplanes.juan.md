@@ -67,6 +67,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1200, height: 760 },
   });
+  const close = page.getByRole("button", { name: "Close", exact: true });
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
   await page.goto(process.env.APP_URL || "http://localhost:5173");
@@ -97,7 +98,7 @@ try {
   assert.deepEqual(await visibleLabels.allTextContents(), [selectedLabel]);
   await settings.click();
   await tags.uncheck();
-  await page.click("#close");
+  await close.click();
   assert.equal(await visibleLabels.count(), 0);
   await settings.click();
   await tags.check();
@@ -117,14 +118,14 @@ try {
   await page.screenshot({ path: "/tmp/close.jpg" });
   assert.equal(await page.locator("h2").textContent(), "Boeing 737-800");
   assert.equal(await page.locator(".row").count(), 17);
-  await page.click("#close");
+  await close.click();
   await page.click("#fleet");
   await page.locator(".group").first().click();
-  assert.equal(await page.locator("#rows .row").count(), 17);
+  assert.equal(await page.locator(".rows .row").count(), 17);
   await page.locator(".row").first().click();
-  await page.click("#return");
+  await page.click("[data-return]");
   assert.equal(await page.locator(".row").count(), 17);
-  await page.click("#close");
+  await close.click();
   await page.getByRole("button", { name: "Flights", exact: true }).click();
   assert.equal(await page.locator(".row").count(), flights.length);
   const tp93 = page.locator(".row").filter({ hasText: "TP 93" });
@@ -133,7 +134,7 @@ try {
   assert.equal(codeBox.x + codeBox.width, modelBox.x + modelBox.width);
   await page.getByRole("textbox", { name: "Search flights" }).fill("DUB");
   assert.equal(await page.locator(".row").count(), 2);
-  await page.click("#close");
+  await close.click();
   if (process.env.GALLERY)
     for (const i of fleet.keys()) {
       await page.click("#fleet");
@@ -153,6 +154,63 @@ try {
   await label.click({ timeout: 3000 });
   assert.equal(await page.locator("#scene").getAttribute("data-moving"), null);
   assert.ok(await page.locator(".row").count());
+  const sheet = page.locator("#panel section:not([inert])");
+  const box = await sheet.boundingBox();
+  assert.ok(box.height <= 844 * 0.65 + 1);
+  assert.equal(box.y + box.height, 844);
+  await page.keyboard.press("Escape");
+  await page.mouse.click(10, 80);
+  assert.ok(await sheet.isVisible());
+
+  const session = await page.context().newCDPSession(page);
+  await page.evaluate(() => {
+    document.querySelector("#scene").addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch") window.touchMoved = true;
+    });
+  });
+  for (const [type, x] of [["touchStart", 30], ["touchMove", 110], ["touchEnd", null]]) {
+    await session.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: x ? [{ x, y: 80 }] : [],
+    });
+  }
+  await page.waitForFunction(() => window.touchMoved);
+  await session.detach();
+  assert.ok(await sheet.isVisible());
+  await close.click();
+
+  await page.click("#fleet");
+  await page.click("#fleet");
+  assert.ok(Math.abs((await sheet.boundingBox()).height - 844 * 0.65) < 1);
+  await sheet.locator(".group").first().click();
+  await page.waitForFunction(() => {
+    const marker = document.querySelector(".label:not([hidden])");
+    if (!marker) return false;
+    const top = document.querySelector("header").getBoundingClientRect().bottom;
+    const bottom = document.querySelector("#panel").getBoundingClientRect().top - 10;
+    return Math.abs(marker.offsetTop - (top + bottom) / 2) < 3;
+  }, null, { timeout: 3000 });
+  await sheet.locator(".row").first().click();
+  assert.equal(await page.locator("#panel section[inert]").count(), 2);
+  assert.equal(await page.locator("#panel section > .sheet-close").count(), 3);
+  assert.equal(await close.count(), 1);
+  const closeBox = await close.boundingBox();
+  await sheet.locator(".sheet-content").evaluate((el) => (el.scrollTop = el.scrollHeight));
+  assert.deepEqual(await close.boundingBox(), closeBox);
+  assert.ok(await sheet.locator(".route-map").isVisible());
+  await close.click();
+  assert.equal(await sheet.locator(".row").count(), 17);
+  await close.click();
+  assert.equal(await sheet.locator(".group").count(), fleet.length);
+  await close.click();
+  await page.click("#list");
+  await sheet.locator("input").fill("DUB");
+  await sheet.locator(".row").first().click();
+  await close.click();
+  assert.equal(await sheet.locator("input").inputValue(), "DUB");
+  assert.equal(await sheet.locator(".row").count(), 2);
+  await close.click();
+  assert.ok(await page.locator("#panel").isHidden());
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.waitForSelector("html.dark");
   await settings.click();

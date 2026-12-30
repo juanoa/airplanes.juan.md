@@ -98,26 +98,102 @@ const date = (f) =>
 const icon = () => createIcons({ icons: { ArrowRight } });
 const route = (f) => `${f.origin}<i data-lucide="arrow-right"></i>${f.dest}`;
 const aside = $("aside");
+const mobile = matchMedia("(width < 651px)");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const stack = [];
+function createSheet() {
+  const sheet = $("#sheet-template").content.firstElementChild.cloneNode(true);
+  sheet.querySelector(".sheet-close").onclick = closePanel;
+  aside.append(sheet);
+  return sheet;
+}
+let section = createSheet();
 let selectedGroup = null;
+
 function clearPanelTrigger() {
   $('header button[aria-expanded="true"]')?.setAttribute("aria-expanded", "false");
 }
+function clearStack() {
+  for (const entry of stack) entry.section.remove();
+  stack.length = 0;
+}
+mobile.addEventListener("change", () => {
+  if (stack.length) clearPanelTrigger();
+  clearStack();
+  section.getAnimations().forEach((animation) => animation.cancel());
+});
+function positionStack() {
+  stack.forEach((entry, i) => {
+    entry.section.style.setProperty("--depth", Math.min(stack.length - i, 2));
+  });
+}
+function slideSheet(sheet, closing = false) {
+  if (reducedMotion.matches) return;
+  return sheet.animate(
+    [{ transform: "translateY(105%)" }, { transform: "translateY(0)" }],
+    {
+      duration: closing ? 210 : 320,
+      direction: closing ? "reverse" : "normal",
+      easing: closing ? "cubic-bezier(.64, 0, .78, 0)" : "cubic-bezier(.22, 1, .36, 1)",
+    },
+  );
+}
 function closePanel(event) {
   if (aside.inert) return;
+  if (mobile.matches && event.currentTarget !== section.querySelector(".sheet-close")) return;
+  if (stack.length) {
+    const leaving = section;
+    leaving.inert = true;
+    leaving.classList.add("leaving");
+    const animation = slideSheet(leaving, true);
+    if (animation) animation.onfinish = animation.oncancel = () => leaving.remove();
+    else leaving.remove();
+
+    const previous = stack.pop();
+    section = previous.section;
+    section.inert = false;
+    section.style.removeProperty("--depth");
+    positionStack();
+    selectedGroup = previous.selection;
+    frameSheet();
+    updateMarkers();
+    previous.focus?.focus({ preventScroll: true });
+    return;
+  }
   clearPanelTrigger();
   aside.classList.toggle("animate", event.detail > 0);
   aside.inert = true;
   selectedGroup = null;
+  frameSheet();
   updateMarkers();
 }
-function panel(html, selection = null) {
+function panel(html, selection = null, nested = false) {
+  if (mobile.matches && nested && !aside.inert) {
+    stack.push({
+      section,
+      selection: selectedGroup,
+      focus: document.activeElement,
+    });
+    section.inert = true;
+    positionStack();
+    section = createSheet();
+  } else {
+    clearStack();
+    clearPanelTrigger();
+  }
   selectedGroup = selection;
   updateMarkers();
-  $("section").innerHTML = html;
-  clearPanelTrigger();
+  const content = section.querySelector(".sheet-content");
+  content.innerHTML = html;
   aside.inert = false;
-  aside.scrollTop = 0;
+  aside.scrollTop = content.scrollTop = 0;
   icon();
+  // Measure after the caller has added the photo and flight rows.
+  queueMicrotask(frameSheet);
+  if (mobile.matches && nested) {
+    slideSheet(section);
+    section.querySelector(".sheet-close").focus({ preventScroll: true });
+  }
 }
 function detail(f, back = showList) {
   const group = fleet.find((g) => g.rows.includes(f));
@@ -137,11 +213,12 @@ function detail(f, back = showList) {
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
     .join("")}</dl>
   ${f.inferred ? "<small>Model identified by registration</small>" : ""}
-  ${group ? '<button class="back mt-[15px] h-[46px] w-full cursor-pointer rounded-[10px] bg-tint p-3 text-accent" id="related">View ' + count(group.rows.length) + " for this aircraft</button>" : ""}
-  <button class="back mt-[15px] h-[46px] w-full cursor-pointer rounded-[10px] border border-outline bg-surface p-3 [&:hover]:bg-hover" id="return">Back to list</button>`,
+  ${group ? '<button class="back mt-[15px] h-[46px] w-full cursor-pointer rounded-[10px] bg-tint p-3 text-accent" data-related>View ' + count(group.rows.length) + " for this aircraft</button>" : ""}
+  <button class="back mt-[15px] h-[46px] w-full cursor-pointer rounded-[10px] border border-outline bg-surface p-3 [&:hover]:bg-hover" data-return>Back to list</button>`,
     selectedGroup,
+    true,
   );
-  const map = aside.querySelector(".route-map");
+  const map = section.querySelector(".route-map");
   import("./route-map.js")
     .then(({ drawRouteMap }) => {
       if (!map.isConnected) return;
@@ -150,22 +227,26 @@ function detail(f, back = showList) {
       draw();
     })
     .catch(() => map.remove());
-  if (group) $("#related").onclick = () => openGroup(group, true);
-  $("#return").onclick = () => back();
+  if (group) {
+    const related = section.querySelector("[data-related]");
+    related.onclick = () => openGroup(group, true, null, true);
+    if (stack.at(-1)?.selection === group) related.classList.add("mobile-hidden");
+  }
+  section.querySelector("[data-return]").onclick = () => back();
 }
 function renderRows(rows, group) {
-  $("#rows").innerHTML =
+  section.querySelector(".rows").innerHTML =
     rows
       .map(
         (f) =>
           `<button class="row grid w-full cursor-pointer bg-surface grid-cols-[1fr_auto] items-center border-t border-divider px-2 py-2.5 text-right font-semibold [line-height:normal] [&:hover]:bg-hover gap-[9px]"><strong class="flex items-center gap-[5px] font-mono text-[13px] font-medium [&_svg]:w-[15px] [&_svg]:text-muted">${route(f)}</strong><span class="justify-self-end">${code(f)}</span><small class="text-left">${date(f)}</small><small>${group ? f.tail || "No registration" : f.aircraft || "Unknown aircraft"}</small></button>`,
       )
       .join("") || "No results";
-  document.querySelectorAll(".row").forEach(
+  section.querySelectorAll(".row").forEach(
     (el, i) =>
       (el.onclick = () => {
         const scroll = aside.scrollTop,
-          query = aside.querySelector("input")?.value;
+          query = section.querySelector("input")?.value;
         detail(rows[i], () => {
           if (group) openGroup(group);
           else showList(query);
@@ -177,9 +258,9 @@ function renderRows(rows, group) {
 }
 function showList(query = "") {
   panel(
-    '<h2>Flights</h2><input class="mb-[15px] w-full rounded-[10px] border border-outline bg-surface p-3 placeholder:text-muted" placeholder="Flight, registration, airline or aircraft" aria-label="Search flights"><div id="rows"></div>',
+    '<h2>Flights</h2><input class="mb-[15px] w-full rounded-[10px] border border-outline bg-surface p-3 placeholder:text-muted" placeholder="Flight, registration, airline or aircraft" aria-label="Search flights"><div class="rows"></div>',
   );
-  const input = aside.querySelector("input");
+  const input = section.querySelector("input");
   input.value = query;
   input.oninput = () =>
     renderRows(
@@ -201,7 +282,7 @@ function addAircraftPhoto(g) {
   const photo = aircraftPhotos[`${g.airline}|${g.aircraft}`];
   if (!photo) return;
 
-  const title = aside.querySelector("h2");
+  const title = section.querySelector("h2");
   const figure = document.createElement("figure");
   figure.className = "aircraft-photo mb-3";
   figure.innerHTML = `
@@ -221,27 +302,33 @@ function addAircraftPhoto(g) {
   image.addEventListener("error", () => figure.replaceWith(title), { once: true });
   image.src = `/aircraft-photos/${photo.file}`;
 }
-function openGroup(g, locate = false, event) {
+function openGroup(g, locate = false, event, nested = false) {
   if (aside.inert) {
     aside.style.removeProperty("--trigger-x");
     aside.classList.toggle("animate", event?.detail > 0);
   }
-  if (locate) focusGroup(g);
   panel(
-    `<h2>${g.aircraft}</h2><div class="summary mb-4 flex items-center gap-2">${badge(g)} · ${count(g.rows.length)}</div><div id="rows"></div><button class="back mt-[15px] h-[46px] w-full cursor-pointer rounded-[10px] border border-outline bg-surface p-3 [&:hover]:bg-hover">View all aircraft</button>`,
+    `<h2>${g.aircraft}</h2><div class="summary mb-4 flex items-center gap-2">${badge(g)} · ${count(g.rows.length)}</div><div class="rows"></div><button class="back mt-[15px] h-[46px] w-full cursor-pointer rounded-[10px] border border-outline bg-surface p-3 [&:hover]:bg-hover">View all aircraft</button>`,
     g,
+    nested,
   );
   addAircraftPhoto(g);
   renderRows(g.rows, g);
-  $(".back").onclick = showFleet;
+  if (locate) focusGroup(g);
+  const all = section.querySelector(".back");
+  all.onclick = () => showFleet(true);
+  if (stack.some((entry) => entry.section.querySelector(".group")))
+    all.classList.add("mobile-hidden");
 }
-function showFleet() {
+function showFleet(nested = false) {
   panel(
     `<h2>${fleet.length} ${fleet.length === 1 ? "airplane" : "airplanes"}</h2>${fleet.map((g) => `<button class="row group grid w-full cursor-pointer bg-surface grid-cols-[1fr_auto] items-center border-t border-divider px-2 py-2.5 text-right font-semibold [line-height:normal] [&:hover]:bg-hover gap-0.5"><strong class="flex items-center gap-[5px] font-semibold">${badge(g)}</strong><small>${count(g.rows.length)}</small><small class="col-span-full pl-[25px] text-left">${g.aircraft}</small></button>`).join("")}`,
+    null,
+    nested,
   );
-  document
+  section
     .querySelectorAll(".group")
-    .forEach((el, i) => (el.onclick = () => openGroup(fleet[i], true)));
+    .forEach((el, i) => (el.onclick = () => openGroup(fleet[i], true, null, true)));
 }
 function showHelp() {
   panel(
@@ -265,9 +352,7 @@ for (const [button, show] of [
     button.setAttribute("aria-expanded", "true");
   };
 }
-$("#close").onclick = closePanel;
 let dirty = true;
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let transition = null;
 function cancelTransition() {
   transition = null;
@@ -347,25 +432,55 @@ function advanceTransition(now) {
   );
   if (progress === 1) cancelTransition();
 }
-function focusGroup(g) {
+// Shift the projection, not the orbit target, so edge stands stay centered.
+let framing = null;
+const header = $("header");
+function visibleFrame() {
+  const top = header.getBoundingClientRect().bottom;
+  const bottom = innerHeight - aside.offsetHeight - Math.min(stack.length, 2) * 10;
+  return { center: (top + bottom) / 2, height: Math.max(1, bottom - top) };
+}
+function frameSheet() {
+  let offset = 0;
+  if (mobile.matches && selectedGroup) {
+    const { center, height } = visibleFrame();
+    // Aim above the wheels, near the fuselage.
+    offset = innerHeight / 2 - center - 5 * innerWidth / mobileFocusWidth(height);
+  }
+  const from = camera.view?.enabled ? camera.view.offsetY : 0;
+  if (offset === (framing?.offset ?? from)) return;
+  framing = { from, offset, start: performance.now() };
+  if (reducedMotion.matches) advanceFraming(framing.start);
+}
+function advanceFraming(now) {
+  const { from, offset, start } = framing;
+  const t = reducedMotion.matches
+    ? 1
+    : T.MathUtils.smoothstep(now - start, 0, 320);
+  const y = T.MathUtils.lerp(from, offset, t);
+  if (y) camera.setViewOffset(innerWidth, innerHeight, 0, y, innerWidth, innerHeight);
+  else camera.clearViewOffset();
+  if (t === 1) framing = null;
+  dirty = true;
+}
+new ResizeObserver(frameSheet).observe(aside);
+function mobileFocusWidth(height) {
+  return Math.max(55, 26 * innerWidth / height);
+}
+function focusGroup(g, animate = true) {
   const [x, z, scale] = stands[fleet.indexOf(g)];
-  const width =
-    Math.max(
-      55,
-      (innerWidth / innerHeight) * 38,
-      innerWidth > 650 ? (49 * innerWidth) / (innerWidth - 370) : 55,
-    ) * scale;
-  const offset = innerWidth > 650 ? (width * 180) / innerWidth : 0;
-  const shift =
-    innerWidth <= 650 ? ((width * innerHeight) / innerWidth) * 0.22 : 0;
-  view(
-    x + offset * 0.44 + shift * 0.9,
-    z - offset * 0.9 + shift * 0.44,
-    1.12,
-    1.24,
-    width,
-    true,
-  );
+  if (mobile.matches) {
+    const width = mobileFocusWidth(visibleFrame().height) * scale;
+    view(x, z, 1.12, 1.24, width, animate);
+    return;
+  }
+  const width = Math.max(
+    55,
+    (innerWidth / innerHeight) * 38,
+    (49 * innerWidth) / (innerWidth - 370),
+  ) * scale;
+  const offset = (width * 180) / innerWidth;
+  view(x + offset * 0.44, z - offset * 0.9, 1.12, 1.24, width, animate);
 }
 function overview() {
   view(0, 0, 0, 0.49, camera.right * 2, true);
@@ -394,7 +509,9 @@ function resize() {
     bounds.length() + Math.hypot(camera.right, camera.top / Math.cos(maxTilt)),
   );
   controls.maxZoom = w / Math.max(24, 19 * a);
-  reset();
+  if (mobile.matches && selectedGroup) focusGroup(selectedGroup, false);
+  else reset();
+  frameSheet();
 }
 window.onresize = resize;
 resize();
@@ -451,7 +568,7 @@ function setNight(night) {
   advanceTheme(start);
   root.classList.toggle("theme-changing", !!themeFade);
   root.classList.toggle("dark", night);
-  $(".route-map")?.dispatchEvent(new Event("themechange"));
+  aside.querySelectorAll(".route-map").forEach((map) => map.dispatchEvent(new Event("themechange")));
   dirty = true;
 }
 const followSystem = () => setNight(systemTheme.matches);
@@ -579,6 +696,7 @@ let lastTrafficFrame = 0;
 function render(now = performance.now()) {
   requestAnimationFrame(render);
   if (transition) advanceTransition(now);
+  if (framing) advanceFraming(now);
   controls.update();
   const old = controls.target.clone();
   controls.target.clamp(bounds.clone().negate(), bounds);

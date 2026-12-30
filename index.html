@@ -109,16 +109,18 @@
       </div>
     </nav>
     <aside class="group/panel fixed top-[calc(94px+var(--safe-top))] right-[calc(24px+var(--safe-right))] z-3 max-h-[calc(var(--safe-height)-196px)] w-[min(346px,var(--safe-width)*0.92)] touch-pan-y overflow-auto overscroll-y-none rounded-[15px] bg-surface p-6 leading-[1.6] shadow-panel
-      max-[651px]:top-auto max-[651px]:right-[calc(var(--safe-right)+var(--safe-width)*0.04)] max-[651px]:bottom-[calc(80px+var(--safe-bottom))] max-[651px]:max-h-[calc(var(--safe-height)*0.58)] max-[651px]:[--panel-shift:8px]
-      [&_small]:text-muted [&_small]:text-[smaller] [&_a]:underline [&_p]:my-[1em] [&_h2]:mb-4 [&_h2]:text-[19px] [&_h2]:font-bold" id="panel" inert>
-      <button id="close" class="absolute top-3 right-2.5 flex h-10 w-[42px] cursor-pointer items-center justify-center rounded-[10px] bg-surface [&:hover]:bg-hover group-has-[figure]/panel:z-1 group-has-[figure]/panel:size-8 group-has-[figure]/panel:bg-surface/95 group-has-[figure]/panel:[&:hover]:bg-hover" aria-label="Close">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 6 6 18" />
-          <path d="m6 6 12 12" />
-        </svg>
-      </button>
-      <section></section>
-    </aside>
+      [&_small]:text-muted [&_small]:text-[smaller] [&_a]:underline [&_p]:my-[1em] [&_h2]:mb-4 [&_h2]:text-[19px] [&_h2]:font-bold" id="panel" inert></aside>
+    <template id="sheet-template">
+      <section>
+        <button class="sheet-close absolute top-3 right-2.5 flex h-10 w-[42px] cursor-pointer items-center justify-center rounded-[10px] bg-surface [&:hover]:bg-hover group-has-[figure]/panel:z-1 group-has-[figure]/panel:size-8 group-has-[figure]/panel:bg-surface/95 group-has-[figure]/panel:[&:hover]:bg-hover" aria-label="Close">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+        <div class="sheet-content"></div>
+      </section>
+    </template>
     <script type="module" src="/main.js"></script>
   </body>
 </html>
